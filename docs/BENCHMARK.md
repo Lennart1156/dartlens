@@ -3,14 +3,14 @@
 ## 1. How the numbers are produced
 
 - Tool: `:benchmark` (`benchmark/src/main/kotlin/dev/dartlens/benchmark/Main.kt`).
-- Run: `gradle --no-daemon :benchmark:run` (about 80-90 seconds on 2 CPUs).
+- Run: `gradle --no-daemon :benchmark:run` (about 1-2 minutes on a small cloud VM).
 - Output: `benchmarks/latest.json`, copied to `app/src/main/assets/web/data/benchmark.json` and shown in the web **Benchmark** tab.
 - Data: frames rendered by `core/.../synthetic/SyntheticBoard.kt`, a software model of a dartboard with perspective, lighting, sensor noise, shadows, dart art (barrel, shaft, flight), and known ground truth for every dart. Frames are 960x540, the scanner processes them at 640x360.
 - The benchmark calls the same classes the app uses: `ScannerSession`, `DartDetector`, `BoardAutoDetector`, `CameraShiftDetector`, `MultiViewFusion`. No result is typed in by hand; the JSON is written from the measured run.
 
 **These are synthetic results.** They measure the pipeline against a renderer, not against real cameras, real dartboards, real darts or real lighting. Real-world accuracy, especially tip localization under motion blur and glare, is not known until the app is tested on a real board.
 
-Latest run: 2027-01-01T20:35Z, JVM 17, Linux, 2 CPUs, duration 86.0 s.
+Latest run: 2027-01-01T22:56Z, JVM 17, Linux, 4 CPUs, duration 70.5 s.
 
 ## 2. Latest measured results
 
@@ -95,11 +95,11 @@ A single camera cannot see a dart under another dart. What it can do is detect t
 
 | Camera | Quality | Max board error | Time | Truth | Detected | Sector correct |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0.82 | 1.64 mm | 123.0 ms | D20 | D20 | yes |
-| 1 | 0.84 | 1.58 mm | 100.0 ms | D20 | D20 | yes |
-| 2 | 0.86 | 1.48 mm | 18.9 ms | D20 | S20 | yes |
+| 0 | 0.82 | 1.66 mm | 96.3 ms | D20 | D20 | yes |
+| 1 | 0.84 | 1.56 mm | 72.4 ms | D20 | D20 | yes |
+| 2 | 0.87 | 1.46 mm | 63.6 ms | D20 | S20 | yes |
 
-Auto-calibration finds the centre, the ring radii and the 20 numbers on all three cameras. Camera 2 has a small angular offset (about 2 mm at the ring) that puts a dart on the D20/S20 wire into the single bed. The board geometry itself is correct (max error under 2 mm). The app flags darts near a boundary, and the dart is still on the 20 side. Timings are desktop JVM timings.
+Auto-calibration finds the centre, the ring radii and the 20 numbers on all three cameras. Since version 1.0.1 the homography is built from the outer-double ellipse, the inner bull and every colour boundary that is found on the double ring (also when some boundaries are hidden by shadow), and it models camera perspective. A separate unit test covers a camera below the board with a dim board side: auto-calibration quality 0.80 and 0.83, max board error 2.3 mm and 2.2 mm, and a dart in the bottom S3 bed is scored S3. Camera 2 has a small angular offset (about 2 mm at the ring) that puts a dart on the D20/S20 wire into the single bed. The board geometry itself is correct (max error under 2 mm). The app flags darts near a boundary, and the dart is still on the 20 side. Timings are desktop JVM timings.
 
 ### Multi-view fusion (5 synthetic views, truth at x = 42 mm, y = -60 mm)
 
@@ -119,17 +119,17 @@ The fused estimate is less accurate than the mean of the single views in this te
 | --- | --- |
 | Frames | 40 |
 | Resolution | 960x540 input, 640x360 processing |
-| Mean | 41.48 ms |
-| Median | 23.32 ms |
-| p95 | 171.0 ms |
-| Max | 200.94 ms |
-| Threads | 2 (desktop JVM) |
+| Mean | 46.32 ms |
+| Median | 21.36 ms |
+| p95 | 263.2 ms |
+| Max | 282.16 ms |
+| Threads | 4 (desktop JVM) |
 
-This run followed the unit tests in the same Gradle invocation, so it includes JIT warm-up and GC noise; an earlier isolated run on the same machine measured mean 24.25 ms, median 16.74 ms, p95 54.73 ms. Latency on a phone is not measured. At 640 px width the pipeline is designed for a few frames per second on modest hardware; the temporal confirmation (3 frames) sets the reaction time.
+This run was on a shared 4-CPU cloud VM, so timings include JIT warm-up, GC and other load; an earlier run on a 2-CPU VM measured mean 41.48 ms, median 23.32 ms, p95 171.0 ms. Latency on a phone is not measured. At 640 px width the pipeline is designed for a few frames per second on modest hardware; the temporal confirmation (3 frames) sets the reaction time.
 
 ## 3. Unit test suite (`:core:test`)
 
-All 36 tests pass. Summary of the scanner scenario test values (seed-driven, so slightly different from the benchmark run):
+All 37 tests pass. Summary of the scanner scenario test values (seed-driven, so slightly different from the benchmark run):
 
 - every scoring segment: 63 darts, 63 detected, all 63 scores correct, 54 auto-accepted, 0 missed, mean tip error 1.70 mm, max 8.91 mm
 - boundary darts: flagged or correct, 0 wrong auto-accepts
@@ -139,6 +139,7 @@ All 36 tests pass. Summary of the scanner scenario test values (seed-driven, so 
 - lighting change: passes
 - fusion: passes
 - auto-calibration: detects the board, passes with the score bed check relaxed to the 20 sector
+- auto-calibration under perspective and a dim board side (phone below the board, two cameras): passes; quality 0.80 and 0.83, max board error 2.3 mm and 2.2 mm, bottom S3 dart scored S3
 
 ## 4. Known weaknesses and next steps
 

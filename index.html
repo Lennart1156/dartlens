@@ -18,7 +18,7 @@
     <a href="#docs">Docs</a>
     <a href="#limits">Limits</a>
   </nav>
-  <span class="pill ok">Android &middot; v1.0.0</span>
+  <span class="pill ok">Android &middot; v1.0.1</span>
 </header>
 
 <main>
@@ -83,7 +83,7 @@
 
   <section id="benchmark">
     <h2>Measured on synthetic frames</h2>
-    <p class="muted">From <code>benchmarks/latest.json</code>, generated 2027-01-01 20:35:03 UTC by the <code>:benchmark</code> tool on the real scanner code. Data kind: <b>synthetic</b>. Frames are 960&times;540, processed at 640&times;360.</p>
+    <p class="muted">From <code>benchmarks/latest.json</code>, generated 2027-01-01 22:56:02 UTC by the <code>:benchmark</code> tool on the real scanner code. Data kind: <b>synthetic</b>. Frames are 960&times;540, processed at 640&times;360.</p>
     <div class="stats">
       <div class="stat"><span class="k">Score accuracy</span><span class="v ok">95.2 %</span><span class="s">60 of 63 segments</span></div>
       <div class="stat"><span class="k">Missed darts</span><span class="v ok">0</span><span class="s">63 of 63 detected</span></div>
@@ -92,7 +92,7 @@
       <div class="stat"><span class="k">Auto-accepted</span><span class="v warn">57 (90.5 %)</span><span class="s">56 of 57 were correct (98.2 %)</span></div>
       <div class="stat"><span class="k">Boundary darts flagged</span><span class="v">5 / 8</span><span class="s">6 correct, 0 wrong auto-accepts</span></div>
       <div class="stat"><span class="k">Noise-only false darts</span><span class="v ok">0</span><span class="s">25 frames</span></div>
-      <div class="stat"><span class="k">Latency (desktop JVM)</span><span class="v">41.48 ms</span><span class="s">median 23.32 ms, p95 171.0 ms, 2 CPUs</span></div>
+      <div class="stat"><span class="k">Latency (desktop JVM)</span><span class="v">46.32 ms</span><span class="s">median 21.36 ms, p95 263.2 ms, 4 CPUs</span></div>
     </div>
 
     <div class="two-col">
@@ -105,8 +105,8 @@
             <tr><td>Camera move: events / accepted while moved</td><td>1 / 0</td></tr>
             <tr><td>Camera restore: events / correct dart after</td><td>1 / yes</td></tr>
             <tr><td>Shift score same view / dart / moved</td><td>1.000 / 0.997 / 0.879 (threshold 0.92)</td></tr>
-            <tr><td>Auto-calibration quality (3 cameras)</td><td>0.82 / 0.84 / 0.86</td></tr>
-            <tr><td>Auto-calibration max board error</td><td>1.64 / 1.58 / 1.48 mm</td></tr>
+            <tr><td>Auto-calibration quality (3 cameras)</td><td>0.82 / 0.84 / 0.87</td></tr>
+            <tr><td>Auto-calibration max board error</td><td>1.66 / 1.56 / 1.46 mm</td></tr>
             <tr><td>Hidden dart revealed: score correct / flagged recovered</td><td>yes / no</td></tr>
             <tr><td>Multi-view fusion: single-view mean / fused error</td><td>0.29 mm / 1.17 mm</td></tr>
           </tbody>
@@ -130,18 +130,18 @@
     <h2>Download</h2>
     <div class="two-col">
       <div class="panel">
-        <h3>DartLens 1.0.0 APK</h3>
+        <h3>DartLens 1.0.1 APK</h3>
         <p class="small">Signed release build. Install on an Android phone with Android 8.0 or newer.</p>
         <div class="row">
-          <a class="btn primary" href="https://github.com/Lennart1156/dartlens/releases/download/v1.0.0/DartLens-1.0.0.apk">Download DartLens-1.0.0.apk</a>
+          <a class="btn primary" href="https://github.com/Lennart1156/dartlens/releases/download/v1.0.0/DartLens-1.0.1.apk">Download DartLens-1.0.1.apk</a>
           <span class="pill">15.0 MB</span>
           <span class="pill">minSdk 26 &middot; targetSdk 34</span>
         </div>
-        <p class="small mono sha">SHA-256: e898b81990f7713e5e21644cd573e4c07b7153d6bef00503c3a4e4aa9de49745</p>
+        <p class="small mono sha">SHA-256: e870ccea832495890a71120db5d99d66cada4cb7b3a687c4835bbdeac2d3a339</p>
         <p class="small muted">The APK belongs to the release page: <a href="https://github.com/Lennart1156/dartlens/releases">releases</a>. If the download button returns 404, the APK file is not attached to the release yet.</p>
         <h3>Install</h3>
         <ol class="steps">
-          <li>Copy the APK to the phone, or run <code>adb install -r DartLens-1.0.0.apk</code>.</li>
+          <li>Copy the APK to the phone, or run <code>adb install -r DartLens-1.0.1.apk</code>.</li>
           <li>Open DartLens and allow Camera and Notifications.</li>
           <li>Press <b>Start LAN server</b> and open the shown URL on another device in the same Wi-Fi.</li>
           <li>Calibrate: press <b>Auto-calibrate</b> with the whole board in view, or tap bull, D20, D6, D3, D11 in manual mode.</li>
@@ -192,7 +192,7 @@
 </main>
 
 <footer class="site-foot">
-  <span>DartLens 1.0.0 &middot; independent dart scanner &middot; no Autodarts or Winmau code or assets</span>
+  <span>DartLens 1.0.1 &middot; independent dart scanner &middot; no Autodarts or Winmau code or assets</span>
   <span><a href="index.html">Top</a></span>
 </footer>
 </body>

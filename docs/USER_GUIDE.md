@@ -2,7 +2,7 @@
 
 ## 1. Install
 
-1. Copy `dist/DartLens-1.0.0.apk` to the phone or run `adb install -r dist/DartLens-1.0.0.apk`.
+1. Copy `dist/DartLens-1.0.1.apk` to the phone or run `adb install -r dist/DartLens-1.0.1.apk`.
 2. Open **DartLens**. The phone must run Android 8.0 (API 26) or newer.
 3. Allow **Camera** and **Notifications** when asked. Without Camera the scanner cannot work, but manual scoring and the LAN website still work.
 

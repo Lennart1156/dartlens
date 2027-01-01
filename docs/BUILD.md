@@ -104,7 +104,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`. A copy of the current b
 Verify the signature (with `JAVA_HOME` on `PATH`):
 
 ```
-$ANDROID_SDK/build-tools/35.0.0/apksigner verify --verbose --print-certs dist/DartLens-1.0.0.apk
+$ANDROID_SDK/build-tools/35.0.0/apksigner verify --verbose --print-certs dist/DartLens-1.0.1.apk
 ```
 
 The APK uses APK Signature Scheme v2. `minSdk 26` does not need v1.
@@ -119,7 +119,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Or install the release file directly:
 
 ```
-adb install -r dist/DartLens-1.0.0.apk
+adb install -r dist/DartLens-1.0.1.apk
 ```
 
 Or copy the APK to the phone and open it; allow "install unknown apps" for the file manager.
