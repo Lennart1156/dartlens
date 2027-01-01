@@ -1,0 +1,144 @@
+{
+    "schema": 1,
+    "generatedAt": "2027-01-01T20:35:03.939920333Z",
+    "dataKind": "synthetic",
+    "note": "Measured by running the real scanner pipeline on frames rendered by SyntheticBoard. Synthetic data only: it does not measure accuracy on real cameras or real boards.",
+    "environment": {
+        "jvm": "17.0.21.1",
+        "os": "Linux",
+        "cpus": 2
+    },
+    "durationMs": 85951,
+    "allSegments": {
+        "total": 63,
+        "detected": 63,
+        "missed": 0,
+        "correct": 60,
+        "scoreAccuracy": 0.9523809523809523,
+        "extraEvents": 0,
+        "autoAccepted": 57,
+        "autoAcceptedCorrect": 56,
+        "autoAcceptCoverage": 0.9047619047619048,
+        "meanTipErrorMm": 2.24,
+        "medianTipErrorMm": 1.52,
+        "p95TipErrorMm": 4.27,
+        "maxTipErrorMm": 34.51,
+        "meanConfidence": 0.82,
+        "failures": [
+            "T15: got S15 (err 5.5 mm)",
+            "T17: got S17 (err 4.3 mm)",
+            "D20: got S20 (err 34.5 mm)"
+        ]
+    },
+    "nearBoundaries": {
+        "total": 8,
+        "correct": 6,
+        "flaggedForReview": 5,
+        "wrongAutoAccepted": 0,
+        "notDetected": 0,
+        "rows": [
+            "0.4mm S20: S20 conf=0.71 auto=false",
+            "0.4mm S1: S20 conf=0.70 auto=false",
+            "1.0mm S20: S20 conf=0.72 auto=false",
+            "1.0mm S1: S20 conf=0.66 auto=false",
+            "2.0mm S20: S20 conf=0.76 auto=true",
+            "2.0mm S1: S1 conf=0.70 auto=false",
+            "4.0mm S20: S20 conf=0.84 auto=true",
+            "4.0mm S1: S1 conf=0.77 auto=true"
+        ]
+    },
+    "lighting": {
+        "falseDartsOnLightingChange": 0,
+        "dartDetectedAfterLightChange": true,
+        "scoreCorrectAfterLightChange": true,
+        "duplicateEventsDuringFlicker": 0
+    },
+    "noiseAndShadow": {
+        "harshShadowDarts": 3,
+        "harshShadowDetected": 3,
+        "harshShadowCorrect": 3,
+        "harshShadowExtraEvents": 0,
+        "noiseOnlyFrames": 25,
+        "noiseOnlyFalseDarts": 0,
+        "shadowRows": [
+            "S12: S12@0.66",
+            "S20: S20@0.92",
+            "S10: S10@0.92"
+        ]
+    },
+    "cameraMovement": {
+        "cameraMovedEvents": 1,
+        "dartsAcceptedWhileMoved": 0,
+        "cameraRestoredEvents": 1,
+        "dartDetectedAfterRestore": true,
+        "scoreCorrectAfterRestore": true,
+        "shiftScoreSameView": 1.0,
+        "shiftScoreWithDart": 0.997,
+        "shiftScoreMovedCamera": 0.879,
+        "shiftThreshold": 0.92,
+        "lastMovedCorrelation": 0.8
+    },
+    "occlusion": {
+        "firstDartDetected": true,
+        "dartsVisibleWhileOverlapped": 1,
+        "dartVisibleAfterFrontDartRemoved": true,
+        "revealedScoreCorrect": true,
+        "revealedReportedAsRecovered": false,
+        "recoveredAutoAccepted": false
+    },
+    "autoCalibration": {
+        "cameras": [
+            {
+                "camera": 0,
+                "quality": 0.82,
+                "maxBoardErrorMm": 1.64,
+                "timeMs": 123.01,
+                "autoDetected": true,
+                "notes": "Centre locked to inner bull",
+                "dartTruth": "D20",
+                "dartDetected": "D20",
+                "dartBedCorrect": true
+            },
+            {
+                "camera": 1,
+                "quality": 0.84,
+                "maxBoardErrorMm": 1.58,
+                "timeMs": 100.01,
+                "autoDetected": true,
+                "notes": "Centre locked to inner bull",
+                "dartTruth": "D20",
+                "dartDetected": "D20",
+                "dartBedCorrect": true
+            },
+            {
+                "camera": 2,
+                "quality": 0.86,
+                "maxBoardErrorMm": 1.48,
+                "timeMs": 18.93,
+                "autoDetected": true,
+                "notes": "Centre locked to inner bull",
+                "dartTruth": "D20",
+                "dartDetected": "S20",
+                "dartBedCorrect": true
+            }
+        ]
+    },
+    "multiViewFusion": {
+        "truthXmm": 42.0,
+        "truthYmm": -60.0,
+        "viewsAgreeing": 4,
+        "errorSingleViewMeanMm": 0.29,
+        "errorFusedMm": 1.17,
+        "fusedConfidence": 0.84,
+        "outlierViewsKeptSeparate": 1
+    },
+    "latency": {
+        "frames": 40,
+        "resolution": "960x540 -> 640x360 processing",
+        "meanMs": 41.48,
+        "medianMs": 23.32,
+        "p95Ms": 171.0,
+        "maxMs": 200.94,
+        "threads": 2
+    }
+}
