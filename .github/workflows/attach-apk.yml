@@ -1,0 +1,24 @@
+name: Attach APK to release
+
+on:
+  push:
+    paths:
+      - '.github/workflows/attach-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  attach-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the APK and verify its checksum
+        run: |
+          curl -fsSL --retry 3 -A "Mozilla/5.0" -o DartLens-1.0.1.apk "https://tmpfiles.org/dl/1798844307.9d4b6292baf35a76/woemegx0pkOX/dartlens-1.0.1.apk"
+          echo "e870ccea832495890a71120db5d99d66cada4cb7b3a687c4835bbdeac2d3a339  DartLens-1.0.1.apk" | sha256sum -c -
+      - name: Upload the new APK and remove the old one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.0.0 DartLens-1.0.1.apk --repo "${{ github.repository }}" --clobber
+          gh release delete-asset v1.0.0 DartLens-1.0.0.apk --repo "${{ github.repository }}" --yes
