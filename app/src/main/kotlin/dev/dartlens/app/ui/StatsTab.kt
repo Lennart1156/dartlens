@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +40,7 @@ import dev.dartlens.core.game.CareerStats
 import dev.dartlens.core.game.GameMode
 import dev.dartlens.core.game.MatchSummary
 import dev.dartlens.core.game.RecordedMatch
+import dev.dartlens.core.game.SegmentHit
 import dev.dartlens.core.game.StatsEngine
 import dev.dartlens.core.game.StatsFilter
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +90,46 @@ private fun Metric(label: String, value: String, modifier: Modifier = Modifier) 
 }
 
 @Composable
+private fun HeatCell(label: String, hits: Map<String, Int>, max: Int, bottom: Boolean) {
+    val pal = LocalPalette.current
+    val accent = LocalAccent.current
+    val n = hits[label] ?: 0
+    val alpha = if (n <= 0) 0f else 0.22f + 0.72f * n / max
+    Box(
+        Modifier.padding(vertical = 1.dp).size(18.dp)
+            .background(if (n > 0) accent.copy(alpha = alpha) else pal.panel2, RoundedCornerShape(3.dp)),
+        contentAlignment = Alignment.Center
+    ) { Text(if (n > 0) n.toString().take(2) else "", color = if (n > 0) pal.text else pal.muted, fontSize = 7.sp) }
+}
+
+@Composable
+private fun HitMap(segments: List<SegmentHit>) {
+    val pal = LocalPalette.current
+    val hits = segments.associate { it.label to it.hits }
+    val max = (segments.maxOfOrNull { it.hits } ?: 0).coerceAtLeast(1)
+    val order = listOf(20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5)
+    Spacer(Modifier.height(6.dp))
+    Text("Hit map (darts by target, darker = more hits)", color = pal.muted, fontSize = 11.sp)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+        order.forEach { n ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("$n", color = pal.muted, fontSize = 8.sp)
+                HeatCell("T$n", hits, max, false)
+                HeatCell("D$n", hits, max, false)
+                HeatCell("S$n", hits, max, true)
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("B", color = pal.muted, fontSize = 8.sp)
+            HeatCell("BULL", hits, max, false)
+            HeatCell("25", hits, max, false)
+            HeatCell("MISS", hits, max, true)
+        }
+    }
+    Text("Rows: T (triple), D (double), S (single); B: BULL, 25, MISS. Total darts: ${segments.sumOf { it.hits }}", color = pal.muted, fontSize = 10.sp)
+}
+
+@Composable
 private fun CareerCard(c: CareerStats) {
     val pal = LocalPalette.current
     val accent = LocalAccent.current
@@ -119,6 +161,8 @@ private fun CareerCard(c: CareerStats) {
             Text("Best doubles: " + enough.take(3).joinToString(" · ") { "${it.label} ${f0(it.percent)} % (${it.hits}/${it.attempts})" }, color = pal.muted, fontSize = 11.sp)
             if (enough.size > 1) Text("Worst doubles: " + enough.takeLast(3).reversed().joinToString(" · ") { "${it.label} ${f0(it.percent)} % (${it.hits}/${it.attempts})" }, color = pal.muted, fontSize = 11.sp)
         }
+        if (c.bestLegDarts > 0) Text("Shortest leg: ${c.bestLegDarts} darts (fewest darts in a won leg)", color = pal.muted, fontSize = 11.sp)
+        if (c.segments.isNotEmpty()) HitMap(c.segments)
         if (c.distribution.any { it > 0 }) {
             Spacer(Modifier.height(6.dp))
             Text("Scoring distribution (per visit)", color = pal.muted, fontSize = 11.sp)

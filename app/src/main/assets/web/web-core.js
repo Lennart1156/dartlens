@@ -386,6 +386,25 @@
     return { best: sorted.slice(0, 3), worst: sorted.slice(-3).reverse(), count: arr.length };
   }
 
+  /** Hit counts by target in board order (20, 1, 18, 4, ...) for the hit map. */
+  var HEAT_ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+  function segmentMatrix(segments) {
+    var data = {};
+    var max = 0, total = 0;
+    (segments || []).forEach(function (s) {
+      if (!s) return;
+      var n = toNum(s.hits) || 0;
+      if (n <= 0) return;
+      data[String(s.label)] = (data[String(s.label)] || 0) + n;
+      total += n;
+      if (n > max) max = n;
+    });
+    var columns = HEAT_ORDER.map(function (n) {
+      return { number: n, t: data['T' + n] || 0, d: data['D' + n] || 0, s: data['S' + n] || 0 };
+    });
+    return { columns: columns, bull: data.BULL || 0, outerBull: data['25'] || 0, miss: data.MISS || 0, max: max, total: total };
+  }
+
   function dateInputToMs(value, endOfDay) {
     if (value == null) return null;
     var s = String(value).trim();
@@ -455,7 +474,7 @@
     connectionQuality: connectionQuality, scannerHealth: scannerHealth, atcTargetCount: atcTargetCount,
     playerBigText: playerBigText, playerSubText: playerSubText,
     normalizeSegment: normalizeSegment, isValidSegment: isValidSegment, segmentLabels: segmentLabels, segmentScore: segmentScore,
-    checkoutText: checkoutText, numberWords: numberWords, callerLine: callerLine, doubleLabel: doubleLabel, doubleLeaders: doubleLeaders,
+    checkoutText: checkoutText, numberWords: numberWords, callerLine: callerLine, doubleLabel: doubleLabel, doubleLeaders: doubleLeaders, segmentMatrix: segmentMatrix,
     dateInputToMs: dateInputToMs, filterQuery: filterQuery,
     compareStats: compareStats, formatMetric: formatMetric, histAvg: histAvg, histAt: histAt,
     isFiniteNum: isFiniteNum, clamp: clamp

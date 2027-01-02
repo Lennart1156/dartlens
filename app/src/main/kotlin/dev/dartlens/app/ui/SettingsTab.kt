@@ -255,7 +255,7 @@ fun SettingsTab(
                 OutlinedButton(onClick = onOpenHistory, modifier = Modifier.weight(1f)) { Text("Match history", fontSize = 12.sp) }
             }
             Spacer(Modifier.height(6.dp))
-            InfoRow("App version", "3.1.0")
+            InfoRow("App version", "3.2.0")
             InfoRow("Calibration", if (state.calibrated) "${state.calibrationName} (${(state.calibrationQuality * 100).roundToInt()} %)" else "Not calibrated")
             InfoRow("Lens distortion model", "Brown radial (k1, k2), manual")
             Text("Tip position decides the score. Low confidence darts always wait for manual confirmation.", color = pal.muted, fontSize = 10.sp)

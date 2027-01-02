@@ -1222,6 +1222,26 @@ object MatchStats {
         }
     }
 
+    /**
+     * Fewest darts in a won leg for each player (X01 only); 0 when the player has not won a leg.
+     * A leg ends on the checkout turn, so the dart counts of all players restart after it.
+     */
+    fun bestLegDarts(state: GameState): List<Int> {
+        val best = IntArray(state.players.size)
+        if (!state.config.mode.isX01) return best.toList()
+        val legDarts = IntArray(state.players.size)
+        for (t in state.turns) {
+            if (t.playerIndex !in legDarts.indices) continue
+            legDarts[t.playerIndex] += t.darts.size
+            if (t.checkout) {
+                val d = legDarts[t.playerIndex]
+                if (d > 0 && (best[t.playerIndex] == 0 || d < best[t.playerIndex])) best[t.playerIndex] = d
+                for (k in legDarts.indices) legDarts[k] = 0
+            }
+        }
+        return best.toList()
+    }
+
     /** Aggregated career numbers for players from finished matches (kept for compatibility). */
     fun aggregate(perMatch: List<Pair<String, PlayerStats>>): Map<String, PlayerStats> {
         val byName = perMatch.groupBy({ it.first }, { it.second })

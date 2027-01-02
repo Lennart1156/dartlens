@@ -183,7 +183,7 @@ Distortion correction matters for coordinate accuracy; in this mild synthetic ca
 
 ## 3. Unit test suite (`:core:test`)
 
-84 tests, 0 failures, 0 skipped (12 test classes):
+87 tests, 0 failures, 0 skipped (13 test classes):
 
 - `GameEngineTest`: game rules, double out, bust, cricket, count up, around the clock, undo.
 - `GameModesV3Test`: 701, 1001, custom start, double-in, master-out, legs and sets, Bob's 27, practice drills, checkout practice, undo/redo, resume.
@@ -197,8 +197,9 @@ Distortion correction matters for coordinate accuracy; in this mild synthetic ca
 - `AutoBoardAcquisitionTest`: off-centre and angled cameras found and applied after two consistent detections without input, first frame never applies, end-to-end off-centre dart score with the auto-acquired calibration, weak quality / jumped board / long gap / missing board do not apply.
 - `TrackingRobustnessTest`: resting dart jitter and short loss (same track, no new landing, no removal), close darts S20/S1 (18 mm apart) both tracked, pull-out from the middle of a three-dart cluster removes only that dart and keeps the other two scored.
 - `FeatureV31Test`: Shanghai rules (round scoring, instant Shanghai win, 20-round winner), checkout routes for all finish rules and scores, favourite double first, checkout table (162 possible 3-dart finishes, bogeys absent), caller phrases, doubles by target, DartBot validation, automatic visit, replay determinism and its measured synthetic averages.
+- `FeatureV32Test`: shortest won leg in darts, dart counts by segment per player (including a live unfinished visit and the sum equals darts thrown), finished-match X01 summary numbers (average, checkout, 180s, highest checkout) and a fresh state from the same config for rematch.
 
-Web tests: `node scripts/web-test.mjs` runs 16 tests of the shared web scoring/caller/formatting logic in `web-core.js`; all pass. The scanner benchmark and its numbers are unchanged in 3.1.0 (no scanner code changed); the features added in 3.1.0 are game and UI features tested by the JVM and Node tests.
+Web tests: `node scripts/web-test.mjs` runs 17 tests of the shared web scoring/caller/hit-map/formatting logic in `web-core.js`; all pass. The scanner benchmark and its numbers are unchanged in 3.2.0 (no scanner code changed); the features added in 3.1.0 and 3.2.0 are game and UI features tested by the JVM and Node tests.
 
 ## 4. Known weaknesses and next steps
 

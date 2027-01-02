@@ -1,16 +1,23 @@
 # DartLens user guide
 
-Version 3.1.0. DartLens scans darts with the phone camera, scores them and hosts a live scoreboard on your Wi-Fi.
+Version 3.2.0. DartLens scans darts with the phone camera, scores them and hosts a live scoreboard on your Wi-Fi.
 
 ## 1. Install
 
-1. Copy `DartLens-3.1.0.apk` to an Android phone (Android 8.0 or newer) or run `adb install -r DartLens-3.1.0.apk`. It installs over an older DartLens build with the same signing key and keeps your matches, calibrations and settings.
+1. Copy `DartLens-3.2.0.apk` to an Android phone (Android 8.0 or newer) or run `adb install -r DartLens-3.2.0.apk`. It installs over an older DartLens build with the same signing key and keeps your matches, calibrations and settings.
 2. Open DartLens and allow **Camera** and **Notifications**.
 3. Keep the phone plugged in and mounted so that it sees the whole board.
 
 ## 2. Phone app tour
 
 Five tabs at the bottom: **Home**, **Scan**, **Game**, **Stats**, **Settings**. Diagnostics and Network open from Home or Settings and have a Back button.
+
+### New in 3.2.0
+
+- **Match summary**: when an X01 match ends, the Game tab shows each player's 3-dart average, checkout ratio, highest checkout, 180s and shortest leg in darts. The web Game screen shows the same table, and `/api/games/{id}` adds `matchSummary` for finished X01 games.
+- **Rematch**: the finished match card has a **Rematch** button. It starts a new match with the same players, mode, rules, legs, sets and bot. The web app has the same button, the API has `POST /api/game/rematch`, and the WebSocket has the `rematch` command. An unfinished match is closed before the rematch starts.
+- **Hit map**: player cards in Stats add a grid of darts by target: triples, doubles and singles for every number 1 to 20, plus bull, 25 and miss. Darker cells mean more hits. `/api/stats` adds `segments` per player.
+- **Shortest leg**: the fewest darts you needed to win an X01 leg. Player cards show it, `/api/stats` adds `bestLegDarts`, and the match summary shows it per player.
 
 ### New in 3.1.0
 
@@ -45,13 +52,14 @@ Five tabs at the bottom: **Home**, **Scan**, **Game**, **Stats**, **Settings**. 
 - Start a match with 1 to 4 players, custom names, custom starting score for Custom X01, double-in, double-out, master-out, and legs / sets to win.
 - **DartBot**: in Quick Start pick an X01 mode, switch on **Play against a bot** and choose a level (40 to 100 average). DartBot is added as the last player and throws its whole visit after yours. Undo, redo and correction replay the same bot turns.
 - Scoreboard for every mode, Cricket marks, up to three checkout routes (favourite double first), an expandable **Checkout table (2-170)**, active player highlight, animated score changes and optional sounds.
+- When an X01 match ends, a **Match summary** lists average, checkout ratio, highest checkout, 180s and shortest leg for each player, with a **Rematch** button next to **Close and start new**.
 - Controls: **Undo**, **Redo**, **Correct** last throw, **End match**, and a manual keypad (single, double, triple, bull, miss) that works with the camera off.
 - Practice mode: Around the Clock, target doubles, target triples, bullseye, random target; Checkout Practice; Bob's 27. Progress and accuracy are recorded per drill.
 
 ### Stats
 
 - Filters: date range, game mode, player, match. A second player can be selected for **Compare**.
-- Career cards: matches, darts, three-dart average, first-nine average, checkout percentage, highest checkout, 180s, 140+, 100+, win rate, double accuracy, and **best / worst doubles** by target (D1 to D20 and bull).
+- Career cards: matches, darts, three-dart average, first-nine average, checkout percentage, highest checkout, 180s, 140+, 100+, win rate, double accuracy, **best / worst doubles** by target (D1 to D20 and bull), **shortest leg** in darts and a **hit map** (darts by triple, double and single for each number).
 - Charts: scoring distribution bars and performance history line charts, built from recorded throws only.
 - **History**: all matches with mode, players, result and date; open a match to see its throws.
 
@@ -115,7 +123,7 @@ Only recorded matches and throws are counted. Filters (date, mode, player, match
 2. On another phone, tablet or PC in the same Wi-Fi, scan the QR code on the phone or open the shown URL (for example `http://192.168.1.20:8080`). No app is needed.
 3. Enter a player name to join. Guests can be allowed to score or only to view; the host can change this per device, or remove a device.
 4. The scoreboard updates in real time over WebSocket. If the connection drops, the page reconnects automatically and shows a connection quality indicator.
-5. The web app offers Live (camera snapshot with overlay, game and keypad), Scoreboard, History, Stats, Calibration, Devices, Diagnostics, Benchmark and Settings. The Game tab has the three checkout routes, the checkout table, the bot option for new X01 games and Shanghai; Stats shows best and worst doubles. Settings has **Voice caller** (uses the browser speech voice) and **Favourite checkout double**.
+5. The web app offers Live (camera snapshot with overlay, game and keypad), Scoreboard, History, Stats, Calibration, Devices, Diagnostics, Benchmark and Settings. The Game tab has the three checkout routes, the checkout table, the bot option for new X01 games, Shanghai and (when an X01 match ends) the match summary with **Rematch**; Stats shows best and worst doubles, the shortest leg and the hit map. Settings has **Voice caller** (uses the browser speech voice) and **Favourite checkout double**.
 
 Host controls need the admin PIN if one is set. Clear error messages tell you when the server is off, the PIN is wrong, the device was removed or the connection is lost.
 

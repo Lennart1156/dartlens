@@ -27,7 +27,7 @@ import kotlinx.serialization.json.putJsonArray
  */
 object Backup {
     const val SCHEMA = 1
-    const val VERSION = "3.1.0"
+    const val VERSION = "3.2.0"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     private fun str(o: JsonObject, key: String): String? = o[key]?.jsonPrimitive?.contentOrNull

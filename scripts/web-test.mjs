@@ -283,7 +283,7 @@ test('api surface: all screens call the documented endpoints', () => {
   const endpoints = [
     '/api/status', '/api/snapshot.jpg', '/api/benchmark', '/api/stats', '/api/games', '/api/eval', '/api/calibrations',
     '/api/calibrate/auto', '/api/calibrate/confirm', '/api/calibrate/discard', '/api/calibrate/manual', '/api/calibrate/distortion',
-    '/api/game/new', '/api/game/throw', '/api/game/undo', '/api/game/redo', '/api/game/correct', '/api/game/end', '/api/game/resume',
+    '/api/game/new', '/api/game/throw', '/api/game/undo', '/api/game/redo', '/api/game/correct', '/api/game/end', '/api/game/resume', '/api/game/rematch',
     '/api/pending/', '/api/diagnostics/selftest', '/api/diagnostics/logs', '/api/backup', '/api/restore', '/api/settings',
     '/api/devices/', '/api/auth', '/api/qr.png', '/api/scan/reset'
   ];
@@ -334,4 +334,27 @@ test('benchmark screen renders from the fetched JSON and handles all sections', 
 test('svgs and icons are inline, no emoji-based primary icons', () => {
   assert.ok((indexHtml.match(/<svg /g) || []).length >= 11, 'navigation and brand icons should be inline SVG');
   assert.equal(/[🎯📱⚙️🏆]/.test(indexHtml + appJs), false, 'no emoji icons in markup or logic');
+});
+
+test('hit map helper and 3.2.0 web surface', () => {
+  const m = C.segmentMatrix([
+    { label: 'T20', hits: 3 }, { label: 'D20', hits: 1 }, { label: 'S20', hits: 2 },
+    { label: 'BULL', hits: 1 }, { label: '25', hits: 2 }, { label: 'MISS', hits: 4 }
+  ]);
+  assert.equal(m.columns.length, 20);
+  assert.equal(m.columns[0].number, 20);
+  assert.deepEqual([m.columns[0].t, m.columns[0].d, m.columns[0].s], [3, 1, 2]);
+  assert.equal(m.columns[19].number, 5);
+  assert.equal(m.bull, 1);
+  assert.equal(m.outerBull, 2);
+  assert.equal(m.miss, 4);
+  assert.equal(m.max, 4);
+  assert.equal(m.total, 13);
+  assert.equal(C.segmentMatrix([]).total, 0);
+  assert.equal(C.segmentMatrix(null).columns.length, 20);
+  assert.ok(appJs.includes('heatmapHtml(p.segments)'), 'stats card renders the hit map');
+  assert.ok(appJs.includes('matchSummaryHtml(g)'), 'finished X01 game renders the match summary');
+  assert.ok(appJs.includes("case 'game-rematch':"), 'rematch action is handled');
+  assert.ok(indexHtml.includes('v3.2.0'), 'web about box shows version 3.2.0');
+  assert.ok(stylesCss.includes('.heat-tbl'), 'hit map styles exist');
 });

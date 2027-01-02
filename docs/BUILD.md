@@ -23,7 +23,7 @@ export JAVA_HOME=$HOME/tools/jdk
 export PATH=$JAVA_HOME/bin:$HOME/tools/gradle-8.11.1/bin:$PATH
 ```
 
-Versions are pinned in the Gradle build files: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, CameraX 1.4.1, Room 2.6.1, Ktor 2.3.13, ZXing 3.5.3, kotlinx-serialization-json 1.7.3. `compileSdk = 35`, `targetSdk = 34`, `minSdk = 26`. App version: `versionCode = 6`, `versionName = "3.1.0"`.
+Versions are pinned in the Gradle build files: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, CameraX 1.4.1, Room 2.6.1, Ktor 2.3.13, ZXing 3.5.3, kotlinx-serialization-json 1.7.3. `compileSdk = 35`, `targetSdk = 34`, `minSdk = 26`. App version: `versionCode = 7`, `versionName = "3.2.0"`.
 
 ## 3. Memory settings for small machines
 
@@ -52,15 +52,16 @@ gradle --no-daemon :core:test
 node scripts/web-test.mjs
 ```
 
-`:core` contains 84 tests in 12 classes, all on the JVM without an Android device:
+`:core` contains 87 tests in 13 classes, all on the JVM without an Android device:
 
 - `GameEngineTest`, `GameModesV3Test`, `StatsEngineTest`: rules for every game mode, practice drills, statistics, undo/redo, resume.
 - `BoardModelTest`, `HomographyAndCalibrationTest`, `DistortionAndSelfTest`, `BoardFramingTest`: board geometry, calibration quality, camera shift, Brown distortion, scanner self-test, framing guide.
 - `ScannerSyntheticTest`, `MultiDartClusterTest`: full scanner pipeline on frames from `SyntheticBoard`, including overlapping darts, removal, shadows, lighting, camera move, occlusion and automatic calibration.
 - `AutoBoardAcquisitionTest`, `TrackingRobustnessTest`: automatic two-frame board acquisition, re-acquisition after a camera move, resting jitter, short loss, close darts and cluster pull-out.
 - `FeatureV31Test`: Shanghai rules, smart checkout routes and table, favourite double, caller phrases, doubles by target and the DartBot opponent (validation, auto-play, determinism, averages).
+- `FeatureV32Test`: shortest won leg (`MatchStats.bestLegDarts`), segment hit counts per player including a live unfinished visit, and the finished-match X01 summary with a fresh rematch state.
 
-`node scripts/web-test.mjs` runs 16 tests of the web scoring, caller and formatting helpers (`web-core.js`) with the built-in Node test runner. It needs Node 18 or newer and no packages.
+`node scripts/web-test.mjs` runs 17 tests of the web scoring, caller, hit map and formatting helpers (`web-core.js`) with the built-in Node test runner. It needs Node 18 or newer and no packages.
 
 ## 5. Benchmark
 
@@ -88,11 +89,11 @@ Build and verify:
 
 ```
 gradle --no-daemon :app:assembleRelease
-cp app/build/outputs/apk/release/app-release.apk dist/DartLens-3.1.0.apk
+cp app/build/outputs/apk/release/app-release.apk dist/DartLens-3.2.0.apk
 export PATH=$JAVA_HOME/bin:$ANDROID_SDK/build-tools/35.0.0:$PATH
-apksigner verify --verbose --print-certs dist/DartLens-3.1.0.apk
-aapt2 dump badging dist/DartLens-3.1.0.apk | head -3
-sha256sum dist/DartLens-3.1.0.apk
+apksigner verify --verbose --print-certs dist/DartLens-3.2.0.apk
+aapt2 dump badging dist/DartLens-3.2.0.apk | head -3
+sha256sum dist/DartLens-3.2.0.apk
 ```
 
 The APK uses APK Signature Scheme v2. `minSdk 26` does not need v1.
@@ -107,7 +108,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Or install the release file directly:
 
 ```
-adb install -r dist/DartLens-3.1.0.apk
+adb install -r dist/DartLens-3.2.0.apk
 ```
 
 ## 8. Web UI and site

@@ -216,6 +216,7 @@ class WebServer(private val app: DartLensApp) {
                 post("/game/correct") { withControl(call) { body -> call.respondJson(simple(app.coordinator.correctLastThrow(str(body, "label") ?: ""))) } }
                 post("/game/end") { withControl(call) { _ -> call.respondJson(simple(app.coordinator.endGame())) } }
                 post("/game/resume") { withControl(call) { _ -> call.respondJson(simple(app.coordinator.resumeGame())) } }
+                post("/game/rematch") { withControl(call) { _ -> call.respondJson(simple(app.coordinator.rematch())) } }
                 get("/games") { call.respondJson(gamesJson()) }
                 get("/games/{id}") { call.respondJson(gameDetailJson(call.parameters["id"]?.toLongOrNull())) }
                 get("/stats") {
@@ -479,7 +480,7 @@ class WebServer(private val app: DartLensApp) {
         put("cameraLens", s.cameraLens); put("soundEnabled", s.soundEnabled); put("animationsEnabled", s.animationsEnabled)
         put("voiceCaller", s.voiceCaller); put("favouriteDouble", s.favouriteDouble)
         put("storeEvaluations", s.storeEvaluations); put("dashboardWidgets", s.dashboardWidgets); put("dashboardHidden", s.dashboardHidden)
-        put("serverRunning", app.serverRunning.value); put("version", "3.1.0")
+        put("serverRunning", app.serverRunning.value); put("version", "3.2.0")
     }
 
     private fun dartJson(d: DartView): JsonObject = buildJsonObject {
@@ -556,6 +557,22 @@ class WebServer(private val app: DartLensApp) {
                 put("matchWon", g.state.finished && g.state.winner == t.playerIndex)
             }
         } ?: JsonPrimitive(null as String?))
+        if (g.finished && g.config.mode.isX01) {
+            val summary = dev.dartlens.core.game.MatchStats.compute(g.state)
+            val bestLeg = dev.dartlens.core.game.MatchStats.bestLegDarts(g.state)
+            putJsonArray("matchSummary") {
+                summary.forEachIndexed { i, s ->
+                    add(buildJsonObject {
+                        put("playerIndex", i); put("name", s.name); put("won", s.won); put("bot", i == g.config.botPlayer)
+                        put("dartsThrown", s.dartsThrown); put("scored", s.scored); put("average", round2(s.average))
+                        put("checkouts", s.checkouts); put("checkoutAttempts", s.checkoutAttempts); put("checkoutPercent", round2(s.checkoutPercent))
+                        put("highestCheckout", s.highestCheckout); put("count180s", s.count180s); put("count140Plus", s.count140Plus); put("count100Plus", s.count100Plus)
+                        put("doubleHits", s.doubleHits); put("doubleAttempts", s.doubleAttempts); put("doubleAccuracy", round2(s.doubleAccuracy))
+                        put("legsWon", s.legsWon); put("setsWon", s.setsWon); put("bestLegDarts", bestLeg.getOrElse(i) { 0 })
+                    })
+                }
+            }
+        }
     }
 
     private fun scanJson(s: ScanUiState): JsonObject = buildJsonObject {
@@ -728,6 +745,8 @@ class WebServer(private val app: DartLensApp) {
         put("practiceHits", c.practiceHits); put("practiceAttempts", c.practiceAttempts); put("practiceAccuracy", round2(c.practiceAccuracy))
         put("bulls", c.bulls)
         putJsonArray("doubleTargets") { c.doubleTargets.forEach { d -> add(buildJsonObject { put("target", d.target); put("label", d.label); put("attempts", d.attempts); put("hits", d.hits); put("percent", round2(d.percent)) }) } }
+        put("bestLegDarts", c.bestLegDarts)
+        putJsonArray("segments") { c.segments.forEach { s -> add(buildJsonObject { put("label", s.label); put("hits", s.hits) }) } }
         putJsonArray("distribution") { c.distribution.forEach { add(JsonPrimitive(it)) } }
         putJsonArray("byMode") {
             c.byMode.forEach { m -> add(buildJsonObject {
@@ -808,7 +827,7 @@ class WebServer(private val app: DartLensApp) {
             put("cameraLens", s.cameraLens); put("soundEnabled", s.soundEnabled); put("animationsEnabled", s.animationsEnabled)
             put("voiceCaller", s.voiceCaller); put("favouriteDouble", s.favouriteDouble)
             put("storeEvaluations", s.storeEvaluations); put("dashboardWidgets", s.dashboardWidgets); put("dashboardHidden", s.dashboardHidden)
-            put("version", "3.1.0")
+            put("version", "3.2.0")
             put("benchmark", "GET /api/benchmark")
         }
     }
@@ -882,6 +901,7 @@ class WebServer(private val app: DartLensApp) {
                     cmd == "correct" -> app.coordinator.correctLastThrow(str(msg, "label") ?: "")
                     cmd == "endGame" -> app.coordinator.endGame()
                     cmd == "resume" -> app.coordinator.resumeGame()
+                    cmd == "rematch" -> app.coordinator.rematch()
                     cmd == "autoCalibrate" -> app.coordinator.autoCalibrate()
                     cmd == "confirmCalibration" -> app.coordinator.confirmAutoCalibration()
                     cmd == "discardCalibration" -> app.coordinator.discardAutoCalibration()

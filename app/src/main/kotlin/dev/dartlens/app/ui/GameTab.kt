@@ -32,7 +32,9 @@ import dev.dartlens.app.DartLensApp
 import dev.dartlens.app.scan.GameView
 import dev.dartlens.core.game.CheckoutCalculator
 import dev.dartlens.core.game.GameMode
+import dev.dartlens.core.game.MatchStats
 import dev.dartlens.core.game.PlayerGameState
+import java.util.Locale
 
 @Composable
 fun GameTab(app: DartLensApp, game: GameView?) {
@@ -187,8 +189,26 @@ fun GameTab(app: DartLensApp, game: GameView?) {
                 PanelCard {
                     CardTitle("Match finished")
                     Text(state.winner?.let { "${state.players[it].name} wins!" } ?: "Match finished", fontWeight = FontWeight.SemiBold, color = accent, fontSize = 14.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Button(onClick = { message = app.coordinator.endGame(); refresh++ }, shape = RoundedCornerShape(10.dp)) { Text("Close and start a new game") }
+                    if (g.config.mode.isX01) {
+                        Spacer(Modifier.height(6.dp))
+                        val summary = MatchStats.compute(state)
+                        val bestLeg = MatchStats.bestLegDarts(state)
+                        Text("Match summary", color = pal.muted, fontSize = 11.sp)
+                        summary.forEachIndexed { i, s ->
+                            Text(s.name + (if (s.won) " · winner" else "") + (if (i == g.config.botPlayer) " · bot" else ""), color = pal.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            val leg = bestLeg.getOrElse(i) { 0 }
+                            val line = "Avg " + "%.1f".format(Locale.US, s.average) +
+                                " · checkout ${s.checkouts}/${s.checkoutAttempts} (" + "%.0f".format(Locale.US, s.checkoutPercent) + " %)" +
+                                " · high ${s.highestCheckout} · 180s ${s.count180s}" +
+                                (if (leg > 0) " · best leg $leg darts" else "")
+                            Text(line, color = pal.muted, fontSize = 11.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = { message = app.coordinator.rematch(); refresh++ }, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) { Text("Rematch", fontSize = 12.sp) }
+                        OutlinedButton(onClick = { message = app.coordinator.endGame(); refresh++ }, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) { Text("Close and start new", fontSize = 12.sp) }
+                    }
                 }
             }
         }

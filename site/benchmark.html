@@ -70,7 +70,7 @@
 <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Frames</td><td>40 (1 to 3 darts, changing every frame)</td></tr><tr><td>Resolution</td><td>960x540 input, 640x360 processing</td></tr><tr><td>Mean / median / p95 / max</td><td>153.93 / 148.13 / 189.63 / 197.24 ms</td></tr><tr><td>CPUs visible</td><td>4</td></tr></tbody></table></div>
 <p><strong>Caveat.</strong> This machine is shared and its load varies between runs: earlier 3.0 runs of the same latency check measured 15.16 ms, 98.29 ms and now 153.93 ms mean, and the full benchmark took 81 s, 142 s and 256 s. The current numbers cannot be compared reliably across runs, so no speedup or slowdown is claimed. The per-frame code path in this sequence is unchanged by the tracking edit (the new split pull-out branch is only reached for a merged silhouette without a tip for a track).</p>
 <h2>3. Unit test suite (<code>:core:test</code>)</h2>
-<p>84 tests, 0 failures, 0 skipped (12 test classes):</p>
+<p>87 tests, 0 failures, 0 skipped (13 test classes):</p>
 <ul>
 <li><code>GameEngineTest</code>: game rules, double out, bust, cricket, count up, around the clock, undo.</li>
 <li><code>GameModesV3Test</code>: 701, 1001, custom start, double-in, master-out, legs and sets, Bob's 27, practice drills, checkout practice, undo/redo, resume.</li>
@@ -84,8 +84,9 @@
 <li><code>AutoBoardAcquisitionTest</code>: off-centre and angled cameras found and applied after two consistent detections without input, first frame never applies, end-to-end off-centre dart score with the auto-acquired calibration, weak quality / jumped board / long gap / missing board do not apply.</li>
 <li><code>TrackingRobustnessTest</code>: resting dart jitter and short loss (same track, no new landing, no removal), close darts S20/S1 (18 mm apart) both tracked, pull-out from the middle of a three-dart cluster removes only that dart and keeps the other two scored.</li>
 <li><code>FeatureV31Test</code>: Shanghai rules (round scoring, instant Shanghai win, 20-round winner), checkout routes for all finish rules and scores, favourite double first, checkout table (162 possible 3-dart finishes, bogeys absent), caller phrases, doubles by target, DartBot validation, automatic visit, replay determinism and its measured synthetic averages.</li>
+<li><code>FeatureV32Test</code>: shortest won leg in darts, dart counts by segment per player (including a live unfinished visit and the sum equals darts thrown), finished-match X01 summary numbers (average, checkout, 180s, highest checkout) and a fresh state from the same config for rematch.</li>
 </ul>
-<p>Web tests: <code>node scripts/web-test.mjs</code> runs 16 tests of the shared web scoring/caller/formatting logic in <code>web-core.js</code>; all pass. The scanner benchmark and its numbers are unchanged in 3.1.0 (no scanner code changed); the features added in 3.1.0 are game and UI features tested by the JVM and Node tests.</p>
+<p>Web tests: <code>node scripts/web-test.mjs</code> runs 17 tests of the shared web scoring/caller/hit-map/formatting logic in <code>web-core.js</code>; all pass. The scanner benchmark and its numbers are unchanged in 3.2.0 (no scanner code changed); the features added in 3.1.0 and 3.2.0 are game and UI features tested by the JVM and Node tests.</p>
 <h2>4. Known weaknesses and next steps</h2>
 <ul>
 <li><strong>No real camera data.</strong> All numbers are synthetic. Real accuracy under glare, motion blur, reflections on the steel tip and uneven light is unknown until tested on a phone.</li>
@@ -99,7 +100,7 @@
 <p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
 </main>
 <footer class="site-foot">
-  <span>DartLens 3.1.0 &middot; independent dart scanner</span>
+  <span>DartLens 3.2.0 &middot; independent dart scanner</span>
   <span><a href="index.html">Home</a></span>
 </footer>
 </body>

@@ -21,95 +21,82 @@
 </header>
 <main class="doc">
 <article class="md">
-<h1>DartLens 3.1.0 release notes</h1>
+<h1>DartLens 3.2.0 release notes</h1>
 <p>Release date: 2027-01-02</p>
-<p>Version 3.1.0 (versionCode 6) adds features that players know from other dart scoring apps, built into DartLens:</p>
+<p>Version 3.2.0 (versionCode 7) makes matches easier to finish and your statistics deeper:</p>
 <ul>
-<li>a referee <strong>voice caller</strong></li>
-<li><strong>smart checkout</strong> with up to three routes, a favourite double and a checkout table (2 to 170)</li>
-<li>a <strong>DartBot</strong> opponent for X01</li>
-<li>the party mode <strong>Shanghai</strong></li>
-<li><strong>best and worst doubles</strong> statistics</li>
+<li><strong>Match summary</strong>: when an X01 match ends, see each player's average, checkout ratio, highest checkout, 180s and shortest leg at a glance.</li>
+<li><strong>Rematch</strong>: one button starts the same match again with the same players, rules, legs, sets and bot.</li>
+<li><strong>Hit map</strong>: a shaded grid shows how often you hit every triple, double and single on 1 to 20, plus bull, 25 and miss.</li>
+<li><strong>Shortest leg</strong>: the fewest darts you needed to win an X01 leg.</li>
 </ul>
-<p>It also includes the automatic board detection, auto-fit guide ring and tracking changes that were finished after 3.0.0 and were not published before. The GitHub release <code>v3.1.0</code> contains the new APK <code>DartLens-3.1.0.apk</code>.</p>
+<p>It also includes everything from 3.1.0 (voice caller, smart checkout, DartBot, Shanghai, best and worst doubles) and the automatic board detection, auto-fit guide ring and tracking changes from the 3.0 rebuild. The GitHub release <code>v3.2.0</code> contains the new APK <code>DartLens-3.2.0.apk</code>.</p>
 <h2>Download</h2>
 <ul>
-<li>APK asset: <code>DartLens-3.1.0.apk</code> on the GitHub release page (<code>v3.1.0</code>).</li>
-<li>Site copy: <code>https://lennart1156.github.io/dartlens/</code> (Download button) and <code>https://github.com/Lennart1156/dartlens/releases/download/v3.1.0/DartLens-3.1.0.apk</code>.</li>
-<li>SHA-256: <code>33fd84102f9bbc862ea575eb4b208d98a47007dabb949fdb4119db20f8741546</code>.</li>
-<li>Size: 15,264,562 bytes (15.3 MB).</li>
-<li>Signed with APK Signature Scheme v2, same local test key as 3.0.0 (certificate SHA-256 <code>3b50a6c280cd660718c9378568f6656a55c1e0d3cd72fdc9dcd3ea803542e9de</code>). It installs over 3.0.0 and keeps matches, throws, settings and calibration profiles (Room migration 2 to 3 adds the bot columns to games).</li>
+<li>APK asset: <code>DartLens-3.2.0.apk</code> on the GitHub release page (<code>v3.2.0</code>).</li>
+<li>Release URL: <code>https://github.com/Lennart1156/dartlens/releases/download/v3.2.0/DartLens-3.2.0.apk</code>.</li>
+<li>Site: <code>https://lennart1156.github.io/dartlens/</code> (Download button).</li>
+<li>SHA-256: <code>1d3b46459d52bb08042e455e66a0289fa07343970c7a5b4aeba26feb0ff9e785</code>.</li>
+<li>Size: 15,282,154 bytes (15.3 MB).</li>
+<li>Signed with APK Signature Scheme v2, same local test key as 3.0.0 and 3.1.0 (certificate SHA-256 <code>3b50a6c280cd660718c9378568f6656a55c1e0d3cd72fdc9dcd3ea803542e9de</code>). It installs over 3.0.0 or 3.1.0 and keeps matches, throws, settings and calibration profiles. The database version stays 3; no migration is needed.</li>
 </ul>
 <h2>What is new</h2>
-<h3>Voice caller</h3>
+<h3>Match summary</h3>
 <ul>
-<li>Switch <strong>Voice caller</strong> on in Settings (phone or LAN website). It uses the Android text-to-speech engine on the phone and the browser speech voice on the web app.</li>
-<li>After each completed turn it speaks the result: the three-dart score total, 180, 140, 100, no score, bust, checkout, and game shot for a leg, set or match.</li>
-<li>The phrase rules are in <code>DartCaller</code> (Kotlin) and <code>callerLine</code> (<code>web-core.js</code>), covered by tests.</li>
-<li>Off by default. The setting is stored, sent in <code>/api/settings</code> and snapshot, and kept in backups.</li>
+<li>When an X01 game is finished, the phone Game tab and the web Game screen show a <strong>Match summary</strong> table.</li>
+<li>For each player it lists: 3-dart average, checkout hits / attempts with percent, highest checkout, 180s and shortest leg in darts. The winner is marked.</li>
+<li>The numbers come from <code>MatchStats.compute</code> and <code>MatchStats.bestLegDarts</code> in the core engine, replaying the recorded throws of the finished game.</li>
+<li><code>/api/game</code>, <code>/api/games/{id}</code> and the live state add <code>matchSummary</code> for finished X01 games.</li>
 </ul>
-<h3>Smart checkout</h3>
+<h3>Rematch</h3>
 <ul>
-<li>The checkout hint shows up to three valid routes for the finish rule (double-out, master-out, straight-out), for example <code>T20 S20 D16</code>, with alternatives.</li>
-<li>Set a <strong>Favourite checkout double</strong> in Settings (none, D1 to D20, or bull). Routes that can finish on that double are shown first.</li>
-<li><strong>Checkout table (2-170)</strong> opens in the phone Game tab and on the web Game screen. It lists the best route for every score; scores that cannot be finished in three darts (bogeys and 1) show no route.</li>
-<li>The <code>/api/game</code> response adds <code>checkoutRoutes</code> and <code>checkoutTable</code>; <code>/api/checkout</code> uses the favourite double.</li>
+<li>The finished match card has a <strong>Rematch</strong> button (phone and web). It starts a new game with the same <code>GameConfig</code>: players, mode, rules, double-in, legs, sets and bot level.</li>
+<li>The API has <code>POST /api/game/rematch</code>; the WebSocket has the <code>rematch</code> command. Guest control rules and the admin PIN apply as for other game commands.</li>
+<li>If the current match was not finished, it is closed before the rematch starts, so old unfinished games do not collect.</li>
+<li>Rematch is not limited to finished matches: the API can also restart an active match with the same setup.</li>
 </ul>
-<h3>DartBot opponent</h3>
+<h3>Hit map</h3>
 <ul>
-<li>In Quick Start (phone) or the new-game form (web), pick an X01 mode and turn on <strong>Play against a bot</strong>. Choose a level from 40 to 100 (3-dart average).</li>
-<li>DartBot is added as the last player and throws its whole visit at once after the human turn. It uses real checkout routes when a finish exists, aims at triple 20 otherwise, and follows double-in, double-out and master-out.</li>
-<li>Its darts are deterministic from the game state, so undo, redo, correction and match replay rebuild the same turns. Bot throws are not stored as rows.</li>
-<li>Calibration in the test suite (9 legs, human always misses): level 50 averages 57.8 and level 100 averages 103.3. The model aims above the label to make up for busts and missed doubles, so the levels are approximate. These are synthetic model numbers.</li>
+<li>Each player card in the phone Stats tab and on the web Stats screen now shows a <strong>Hit map</strong>.</li>
+<li>Darts are counted from recorded turns by segment label: triple, double and single for numbers 1 to 20 in board order, plus inner bull (BULL), outer bull (25) and MISS. A live, unfinished visit counts too.</li>
+<li>Cells are shaded from light to dark by hit count; the numbers in the cells are the hit counts. The total equals the player's darts thrown.</li>
+<li><code>/api/stats</code> adds <code>segments</code> per player: a list of <code>label</code> and <code>hits</code>.</li>
 </ul>
-<h3>Shanghai</h3>
+<h3>Shortest leg</h3>
 <ul>
-<li>Rounds 1 to 20, three darts at the round number. Singles, doubles and triples score.</li>
-<li>Hit a single, double and triple of the round number in one visit to win at once (Shanghai!).</li>
-<li>If nobody wins early, the highest total after round 20 wins.</li>
-<li>Available in the phone mode list and on the web. The stats filter and history store it as <code>SHANGHAI</code>.</li>
-</ul>
-<h3>Best and worst doubles</h3>
-<ul>
-<li>The career statistics now count double attempts and hits for each target: D1 to D20 and bull.</li>
-<li>The phone Stats tab and the web Stats screen list your best and worst three doubles (targets with at least two attempts are preferred, otherwise the available targets are shown).</li>
-<li><code>/api/stats</code> adds <code>doubleTargets</code> with target, label, attempts, hits and percent.</li>
-</ul>
-<h3>Included from the unpublished 3.0.0 rebuild</h3>
-<ul>
-<li>Automatic board detection: the board is found anywhere in the view and applied after two matching frames; re-acquired after a camera move.</li>
-<li>Auto-fit guide ring that moves and scales with the detected board and turns green when the board is usable.</li>
-<li>Tracking improvements: adaptive tip smoothing, short-loss track keeping, close darts tracked separately, pull-out from a cluster removes only that dart.</li>
+<li><code>MatchStats.bestLegDarts</code> counts the darts each player threw in every leg they won and keeps the smallest number. Bust visits count as three darts.</li>
+<li><code>StatsEngine.career</code> reports <code>bestLegDarts</code> (minimum over the filtered matches, 0 when no leg was won) and <code>bestLegDarts</code> is shown on player cards and in the match summary.</li>
+<li>Only X01 legs count. Other modes report 0.</li>
 </ul>
 <h2>Verification</h2>
 <p>Checks run for this release:</p>
 <ul>
-<li><code>:core:test</code>: 84 tests, 0 failures, 0 skipped. New class <code>FeatureV31Test</code> (12 tests).</li>
-<li><code>node scripts/web-test.mjs</code>: 16 tests, all pass.</li>
+<li><code>:core:test</code>: 87 tests, 0 failures, 0 skipped (13 classes). New class <code>FeatureV32Test</code> (3 tests): shortest won leg, segment hit counts including a live unfinished visit, and finished-game X01 summary numbers with a fresh rematch state.</li>
+<li><code>node scripts/web-test.mjs</code>: 17 tests, all pass. The new test checks <code>segmentMatrix</code>, hit map rendering, the summary hook, the rematch action and the 3.2.0 version string.</li>
 <li><code>:app:compileDebugKotlin</code>: passes.</li>
-<li><code>:app:assembleRelease</code>: signed release APK built. <code>apksigner verify</code> reports APK Signature Scheme v2 with certificate SHA-256 <code>3b50a6c280cd660718c9378568f6656a55c1e0d3cd72fdc9dcd3ea803542e9de</code>. <code>aapt2 dump badging</code> reports <code>versionCode=&#x27;6&#x27;</code>, <code>versionName=&#x27;3.1.0&#x27;</code>, package <code>dev.dartlens</code>. The APK contains the updated web assets.</li>
-<li>Scanner benchmark: not rerun. No scanner code changed in 3.1.0. The numbers in <code>benchmarks/latest.json</code> and <code>docs/BENCHMARK.md</code> remain the measured values from the 3.0 rebuild (all synthetic frames).</li>
+<li><code>:app:assembleRelease</code>: signed release APK built. <code>apksigner verify</code> reports APK Signature Scheme v2 with certificate SHA-256 <code>3b50a6c280cd660718c9378568f6656a55c1e0d3cd72fdc9dcd3ea803542e9de</code>. <code>aapt2 dump badging</code> reports <code>versionCode=&#x27;7&#x27;</code>, <code>versionName=&#x27;3.2.0&#x27;</code>, package <code>dev.dartlens</code>. The APK contains the updated web assets and the new classes.</li>
+<li>Scanner benchmark: not rerun. No scanner code changed in 3.2.0. The numbers in <code>benchmarks/latest.json</code> and <code>docs/BENCHMARK.md</code> remain the measured values from the 3.0 rebuild (all synthetic frames).</li>
 </ul>
 <h2>Limits and what is not verified</h2>
 <ul>
-<li><strong>No real phone, camera or browser was available.</strong> The new settings, checkout routes and table, bot controls, Shanghai screen parts and doubles lines were not viewed. Their layout and touch behaviour are untested.</li>
-<li><strong>The voice caller was not heard.</strong> Android TextToSpeech (engine, language, voice availability, callbacks) and browser speech synthesis were not run on a device or browser. A phone without a speech engine says nothing; the switch then has no effect.</li>
-<li><strong>DartBot was not played on a device.</strong> Its averages come from the JVM engine test on synthetic turns. It is not a model of a real player and it does not use camera input; the human still throws and scans their own darts.</li>
-<li><strong>The Room migration 2 to 3 was not run on a phone.</strong> It was compiled and checked by code review only.</li>
-<li><strong>All scanner accuracy numbers are synthetic</strong> and come from the software renderer, not from real boards or cameras. Real-world camera behaviour under glare, motion blur and room light is still unknown.</li>
-<li>Version 1.0.0 was installed and run on a phone by the user. Versions 1.0.1 to 1.0.3, 3.0.0 and 3.1.0 have not been run on a device.</li>
+<li><strong>No real phone, camera or browser was available.</strong> The match summary table, Rematch buttons, hit map grid and shortest-leg lines on the phone and web were not viewed. Their layout and touch behaviour are untested.</li>
+<li><strong>Rematch was not run on a device or in a real browser session.</strong> It is covered by code review, the core fresh-state test and the web tests only.</li>
+<li><strong>The new statistics were not checked against hand-played real matches.</strong> The JVM tests use short synthetic X01 games with known throws.</li>
+<li><strong>Installation over 3.1.0 was not run on a phone.</strong> The database version is unchanged, so no migration is expected to run.</li>
+<li><strong>All scanner accuracy numbers are synthetic</strong> and come from the software renderer, not from real boards or cameras.</li>
+<li>Version 1.0.0 was installed and run on a phone by the user. Versions 1.0.1 to 1.0.3, 3.0.0, 3.1.0 and 3.2.0 have not been run on a device.</li>
 </ul>
 <h2>Upgrade notes</h2>
 <ul>
-<li>Install <code>DartLens-3.1.0.apk</code> over an older build with the same signing key. Your matches, throws, calibrations and settings are kept; the database is migrated from version 2 to 3.</li>
-<li>Backups made by 3.1.0 have version <code>3.1.0</code> and include the new settings and bot game fields. Older 3.1.0 backups can be restored by 3.1.0.</li>
-<li>Voice caller is off after the update. Turn it on in Settings.</li>
+<li>Install <code>DartLens-3.2.0.apk</code> over 3.0.0 or 3.1.0 with the same signing key. Your matches, throws, calibrations and settings are kept; the database stays at version 3.</li>
+<li>Backups made by 3.2.0 have version <code>3.2.0</code>. Matches recorded before 3.2.0 also get the hit map, shortest leg, match summary and rematch because those numbers are computed from the stored throws when read.</li>
+<li>Voice caller stays off until you turn it on in Settings.</li>
 </ul>
 </article>
 <p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
 </main>
 <footer class="site-foot">
-  <span>DartLens 3.1.0 &middot; independent dart scanner</span>
+  <span>DartLens 3.2.0 &middot; independent dart scanner</span>
   <span><a href="index.html">Home</a></span>
 </footer>
 </body>

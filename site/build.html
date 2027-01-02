@@ -35,7 +35,7 @@
 <h2>2. Environment for every command</h2>
 <pre><code>export JAVA_HOME=$HOME/tools/jdk
 export PATH=$JAVA_HOME/bin:$HOME/tools/gradle-8.11.1/bin:$PATH</code></pre>
-<p>Versions are pinned in the Gradle build files: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, CameraX 1.4.1, Room 2.6.1, Ktor 2.3.13, ZXing 3.5.3, kotlinx-serialization-json 1.7.3. <code>compileSdk = 35</code>, <code>targetSdk = 34</code>, <code>minSdk = 26</code>. App version: <code>versionCode = 6</code>, <code>versionName = &quot;3.1.0&quot;</code>.</p>
+<p>Versions are pinned in the Gradle build files: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, CameraX 1.4.1, Room 2.6.1, Ktor 2.3.13, ZXing 3.5.3, kotlinx-serialization-json 1.7.3. <code>compileSdk = 35</code>, <code>targetSdk = 34</code>, <code>minSdk = 26</code>. App version: <code>versionCode = 7</code>, <code>versionName = &quot;3.2.0&quot;</code>.</p>
 <h2>3. Memory settings for small machines</h2>
 <p>The default Gradle and Kotlin daemons together can be killed for out-of-memory on small machines. These flags work:</p>
 <pre><code>gradle --no-daemon --max-workers=1 \
@@ -49,15 +49,16 @@ export PATH=$JAVA_HOME/bin:$HOME/tools/gradle-8.11.1/bin:$PATH</code></pre>
 <h2>4. Tests</h2>
 <pre><code>gradle --no-daemon :core:test
 node scripts/web-test.mjs</code></pre>
-<p><code>:core</code> contains 84 tests in 12 classes, all on the JVM without an Android device:</p>
+<p><code>:core</code> contains 87 tests in 13 classes, all on the JVM without an Android device:</p>
 <ul>
 <li><code>GameEngineTest</code>, <code>GameModesV3Test</code>, <code>StatsEngineTest</code>: rules for every game mode, practice drills, statistics, undo/redo, resume.</li>
 <li><code>BoardModelTest</code>, <code>HomographyAndCalibrationTest</code>, <code>DistortionAndSelfTest</code>, <code>BoardFramingTest</code>: board geometry, calibration quality, camera shift, Brown distortion, scanner self-test, framing guide.</li>
 <li><code>ScannerSyntheticTest</code>, <code>MultiDartClusterTest</code>: full scanner pipeline on frames from <code>SyntheticBoard</code>, including overlapping darts, removal, shadows, lighting, camera move, occlusion and automatic calibration.</li>
 <li><code>AutoBoardAcquisitionTest</code>, <code>TrackingRobustnessTest</code>: automatic two-frame board acquisition, re-acquisition after a camera move, resting jitter, short loss, close darts and cluster pull-out.</li>
 <li><code>FeatureV31Test</code>: Shanghai rules, smart checkout routes and table, favourite double, caller phrases, doubles by target and the DartBot opponent (validation, auto-play, determinism, averages).</li>
+<li><code>FeatureV32Test</code>: shortest won leg (<code>MatchStats.bestLegDarts</code>), segment hit counts per player including a live unfinished visit, and the finished-match X01 summary with a fresh rematch state.</li>
 </ul>
-<p><code>node scripts/web-test.mjs</code> runs 16 tests of the web scoring, caller and formatting helpers (<code>web-core.js</code>) with the built-in Node test runner. It needs Node 18 or newer and no packages.</p>
+<p><code>node scripts/web-test.mjs</code> runs 17 tests of the web scoring, caller, hit map and formatting helpers (<code>web-core.js</code>) with the built-in Node test runner. It needs Node 18 or newer and no packages.</p>
 <h2>5. Benchmark</h2>
 <pre><code>gradle --no-daemon :benchmark:run</code></pre>
 <p>The tool runs the real scanner, auto-calibration, shift detector and fusion code on synthetic frames and writes:</p>
@@ -75,17 +76,17 @@ node scripts/web-test.mjs</code></pre>
 <p>The keystore in this repository was generated for local installs only. <strong>Before you publish widely, make your own keystore with your own passwords.</strong> Never reuse the default password for a public release. Keep the keystore and passwords out of version control.</p>
 <p>Build and verify:</p>
 <pre><code>gradle --no-daemon :app:assembleRelease
-cp app/build/outputs/apk/release/app-release.apk dist/DartLens-3.1.0.apk
+cp app/build/outputs/apk/release/app-release.apk dist/DartLens-3.2.0.apk
 export PATH=$JAVA_HOME/bin:$ANDROID_SDK/build-tools/35.0.0:$PATH
-apksigner verify --verbose --print-certs dist/DartLens-3.1.0.apk
-aapt2 dump badging dist/DartLens-3.1.0.apk | head -3
-sha256sum dist/DartLens-3.1.0.apk</code></pre>
+apksigner verify --verbose --print-certs dist/DartLens-3.2.0.apk
+aapt2 dump badging dist/DartLens-3.2.0.apk | head -3
+sha256sum dist/DartLens-3.2.0.apk</code></pre>
 <p>The APK uses APK Signature Scheme v2. <code>minSdk 26</code> does not need v1.</p>
 <h2>7. Debug build and install</h2>
 <pre><code>gradle --no-daemon :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk</code></pre>
 <p>Or install the release file directly:</p>
-<pre><code>adb install -r dist/DartLens-3.1.0.apk</code></pre>
+<pre><code>adb install -r dist/DartLens-3.2.0.apk</code></pre>
 <h2>8. Web UI and site</h2>
 <p>The Android web app is plain files in <code>app/src/main/assets/web/</code> (<code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, <code>web-core.js</code>, <code>data/benchmark.json</code>). There is no npm build step and no CDN. Edit, run <code>node scripts/web-test.mjs</code>, rebuild the APK.</p>
 <p>The public static site in <code>site/</code> is generated from <code>docs/</code>, <code>benchmarks/latest.json</code> and the APK metadata:</p>
@@ -96,7 +97,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk</code></pre>
 <p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
 </main>
 <footer class="site-foot">
-  <span>DartLens 3.1.0 &middot; independent dart scanner</span>
+  <span>DartLens 3.2.0 &middot; independent dart scanner</span>
   <span><a href="index.html">Home</a></span>
 </footer>
 </body>

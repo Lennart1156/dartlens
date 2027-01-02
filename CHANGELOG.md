@@ -2,6 +2,37 @@
 
 All notable changes to DartLens.
 
+## 3.2.0 - 2027-01-02
+
+Version 3.2 adds a match summary with quick rematch, a hit map by target and shortest-leg statistics. Version code 7, APK `dist/DartLens-3.2.0.apk`.
+
+### Added
+
+- **Match summary**: when an X01 match ends, `MatchStats.compute` numbers are shown per player on the phone Game tab and on the web Game screen: 3-dart average, checkout ratio and percent, highest checkout, 180s and shortest leg in darts. `/api/games/{id}` (and the game state) adds `matchSummary` for finished X01 games.
+- **Rematch**: `ScanCoordinator.rematch` starts a new match with the current game configuration (players, mode, rules, legs, sets, bot). Phone Game tab: **Rematch** button on the finished card. Web Game tab: **Rematch** button. API: `POST /api/game/rematch`; WebSocket command `rematch`. An unfinished match is closed before the rematch starts.
+- **Hit map**: `StatsEngine.career` adds `segments` (`SegmentHit`: label, hits) counting every recorded dart per player by segment (triples, doubles and singles 1 to 20, 25, BULL, MISS), including a live unfinished visit. The phone Stats tab and the web Stats screen draw a shaded hit map. `/api/stats` adds `segments`.
+- **Shortest leg**: `MatchStats.bestLegDarts(state)` returns the fewest darts in a won X01 leg per player; `StatsEngine.career` adds `bestLegDarts` (minimum over matches, 0 when no leg was won). Shown on phone and web player cards, in the match summary and in `/api/stats`.
+- **Tests**: `FeatureV32Test` (3 core tests: shortest leg, segment hit counts including a live visit, finished-match summary numbers and fresh rematch state). Total `:core` tests: 87 in 13 classes. Web tests: 17 (new test for `segmentMatrix`, hit map rendering, rematch action and version).
+
+### Changed
+
+- App version 3.2.0 (versionCode 7). Backup version 3.2.0.
+- Web settings/about box and web tests updated for 3.2.0.
+
+### Verified in this change
+
+- `:core:test`: 87 tests, 0 failures.
+- `node scripts/web-test.mjs`: 17 tests pass.
+- `:app:compileDebugKotlin`: passes.
+- `:app:assembleRelease`: signed APK `dist/DartLens-3.2.0.apk`, 15,282,154 bytes, SHA-256 `1d3b46459d52bb08042e455e66a0289fa07343970c7a5b4aeba26feb0ff9e785`. `apksigner verify` reports APK Signature Scheme v2 with certificate SHA-256 `3b50a6c280cd660718c9378568f6656a55c1e0d3cd72fdc9dcd3ea803542e9de` (same key as 3.0.0 and 3.1.0). `aapt2 dump badging` reports package `dev.dartlens`, versionCode 7, versionName 3.2.0. The APK contains the updated web assets (`segmentMatrix`, hit map styles, rematch action, match summary) and the new `bestLegDarts` / `rematch` code in the dex files.
+- Scanner benchmark not rerun: no scanner code changed in 3.2.0. The numbers in `benchmarks/latest.json` and `docs/BENCHMARK.md` remain the measured values from the 3.0 rebuild (synthetic frames).
+
+### Not verified
+
+- No real phone, camera or browser: the match summary, Rematch buttons, hit map grid and shortest-leg lines on the phone and web screens were not viewed.
+- Rematch was not run on a device or through a real browser session; it is covered by code review, the core fresh-state test and the web tests only.
+- Installation over 3.1.0 was not run on a phone.
+
 ## 3.1.0 - 2027-01-02
 
 Version 3.1 adds voice, smart checkout, a bot opponent, a new party mode and deeper doubles statistics, with ideas taken from other dart scoring apps (referee voice callers, checkout route hints, practice bots, party modes like Shanghai and per-target doubles statistics). Version code 6, APK `dist/DartLens-3.1.0.apk`. It also includes the automatic board detection, auto-fit guide ring and tracking changes that were built but not published after 3.0.0 (listed under "3.0.0 rebuild" below).

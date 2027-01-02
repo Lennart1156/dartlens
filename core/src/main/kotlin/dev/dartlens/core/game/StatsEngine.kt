@@ -71,6 +71,9 @@ data class DoubleTargetStat(val target: Int, val attempts: Int, val hits: Int) {
     val percent: Double get() = if (attempts > 0) hits * 100.0 / attempts else 0.0
 }
 
+/** Darts hit on one segment label (for example "T20", "D20", "25", "BULL", "MISS") in recorded throws. */
+data class SegmentHit(val label: String, val hits: Int)
+
 data class CareerStats(
     val name: String,
     val matchesPlayed: Int,
@@ -101,7 +104,11 @@ data class CareerStats(
     val history: List<PerformancePoint>,
     val byMode: List<ModeStats>,
     /** Per-target double record from X01 turns, for targets with at least one attempt. */
-    val doubleTargets: List<DoubleTargetStat> = emptyList()
+    val doubleTargets: List<DoubleTargetStat> = emptyList(),
+    /** Fewest darts in a won X01 leg, or 0 when no leg was won. */
+    val bestLegDarts: Int = 0,
+    /** Dart counts by segment label from recorded turns, including a live unfinished visit. */
+    val segments: List<SegmentHit> = emptyList()
 )
 
 data class MatchSummary(
@@ -149,6 +156,8 @@ object StatsEngine {
         var practiceHits = 0
         var practiceAttempts = 0
         var bulls = 0
+        var bestLegDarts = 0
+        val segHits = HashMap<String, Int>()
         val history = ArrayList<PerformancePoint>()
         val byMode = LinkedHashMap<GameMode, ModeAcc>()
     }
@@ -198,11 +207,16 @@ object StatsEngine {
         for (m in filterMatches(matches, filter).sortedBy { it.createdAtMs }) {
             val state = m.replay()
             val perPlayer = MatchStats.compute(state)
+            val bestLeg = MatchStats.bestLegDarts(state)
             val finished = m.isFinished || state.finished
             perPlayer.forEachIndexed { i, ps ->
                 if (filter.player != null && ps.name != filter.player) return@forEachIndexed
                 val a = accs.getOrPut(ps.name) { Acc(ps.name) }
                 a.matchesPlayed++
+                val legBest = bestLeg.getOrElse(i) { 0 }
+                if (legBest > 0) a.bestLegDarts = if (a.bestLegDarts == 0) legBest else minOf(a.bestLegDarts, legBest)
+                for (t in state.turns) if (t.playerIndex == i) for (d in t.darts) a.segHits[d.label] = (a.segHits[d.label] ?: 0) + 1
+                if (!state.finished && state.currentPlayer == i) for (d in state.turnDarts) a.segHits[d.label] = (a.segHits[d.label] ?: 0) + 1
                 if (finished) a.matchesFinished++
                 val won = finished && state.winner == i
                 if (won) a.wins++
@@ -286,7 +300,9 @@ object StatsEngine {
                     practiceAccuracy = if (a.practiceAttempts > 0) a.practiceHits * 100.0 / a.practiceAttempts else 0.0,
                     bulls = a.bulls, history = a.history, byMode = byMode,
                     doubleTargets = ((1..20) + 25).filter { a.dblAttempts[it] > 0 }
-                        .map { DoubleTargetStat(it, a.dblAttempts[it], a.dblHits[it]) }
+                        .map { DoubleTargetStat(it, a.dblAttempts[it], a.dblHits[it]) },
+                    bestLegDarts = a.bestLegDarts,
+                    segments = a.segHits.toSortedMap().map { (label, hits) -> SegmentHit(label, hits) }
                 )
             }
     }

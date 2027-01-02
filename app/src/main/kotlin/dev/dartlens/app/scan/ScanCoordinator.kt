@@ -948,6 +948,13 @@ class ScanCoordinator(private val app: DartLensApp) {
         return "Game ended"
     }
 
+    /** Start a new match with the same players, mode, rules, legs, sets and bot as the current match. */
+    fun rematch(): String {
+        val g = _game.value ?: return "No match to rematch"
+        if (!g.finished) runBlocking { app.db.games().setFinished(g.id, true) }
+        return newGame(g.config)
+    }
+
     /** Load the most recent unfinished match from the database. */
     fun resumeGame(): String {
         val ge = runBlocking { app.db.games().unfinished().firstOrNull() } ?: return "No unfinished match to resume"

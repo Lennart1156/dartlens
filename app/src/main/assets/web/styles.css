@@ -541,3 +541,13 @@ html[data-anim="on"] .screen { animation: screenIn 160ms ease; }
 .qf-group { display: flex; flex-direction: column; gap: 10px; }
 .qf-group.hidden { display: none !important; }
 .subcard { background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; }
+
+/* ---------------------------------------------------------------- match summary and hit map */
+.match-summary .tbl { min-width: 560px; }
+.heat-scroll { overflow-x: auto; padding-bottom: 4px; }
+.heat-tbl { border-collapse: separate; border-spacing: 2px; font-size: 10.5px; }
+.heat-tbl th { color: var(--muted); font-weight: 600; text-align: center; padding: 1px 3px; }
+.heat-tbl tbody th { text-align: right; padding-right: 6px; }
+.heat-cell { position: relative; width: 30px; min-width: 28px; height: 22px; text-align: center; padding: 0; vertical-align: middle; border-radius: 4px; background: var(--panel-3); overflow: hidden; }
+.heat-cell span { position: absolute; inset: 0; background: var(--accent); border-radius: 4px; }
+.heat-cell b { position: relative; font-weight: 600; color: var(--text); }

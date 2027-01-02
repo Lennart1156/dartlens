@@ -259,7 +259,7 @@
   }
   function onCommandDone(path) {
     if (/calibrate|calibrations/.test(path)) { ui.calLoaded = false; if (ui.activeTab === 'calibration') loadCalibrations(); }
-    if (/game\/new|resume/.test(path)) { scheduleDashboardReload(); }
+    if (/game\/new|game\/rematch|resume/.test(path)) { scheduleDashboardReload(); }
     if (/game\/end|game\/undo|game\/redo|game\/correct|game\/throw/.test(path)) { if (ui.activeTab === 'history') loadHistory(); }
     if (/restore/.test(path)) { ui.statsData = null; ui.calLoaded = false; ui.dashData.loadedAt = 0; ui.benchLoadedAt = 0; loadDashboardData(); if (ui.activeTab === 'calibration') loadCalibrations(); if (ui.activeTab === 'history') loadHistory(); }
     if (/settings/.test(path)) { /* state broadcast follows */ }
@@ -1417,6 +1417,21 @@
     });
     return html + '</tbody></table></div>';
   }
+  function matchSummaryHtml(g) {
+    if (!g || !g.finished || !C.modeIsX01(g.mode)) return '';
+    var rows = g.matchSummary || [];
+    if (!rows.length) return '';
+    var html = '<div class="match-summary mt10"><div class="section-title">Match summary</div><div class="table-wrap"><table class="tbl"><thead><tr><th>Player</th><th class="num">3-dart avg</th><th class="num">Checkout</th><th class="num">High</th><th class="num">180s</th><th class="num">Shortest leg</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      html += '<tr><td><b>' + esc(r.name) + '</b>' + (r.won ? ' ' + chip('winner', 'warn', true) : '') + (r.bot ? ' ' + chip('bot', '', true) : '') + '</td>' +
+        '<td class="num">' + esc(C.formatNum(r.average, 1)) + '</td>' +
+        '<td class="num">' + esc(C.formatInt(r.checkouts) + '/' + C.formatInt(r.checkoutAttempts)) + ' (' + esc(C.formatPct((Number(r.checkoutPercent) || 0) / 100)) + ')</td>' +
+        '<td class="num">' + esc(C.formatInt(r.highestCheckout)) + '</td>' +
+        '<td class="num">' + esc(C.formatInt(r.count180s)) + '</td>' +
+        '<td class="num">' + (r.bestLegDarts > 0 ? esc(C.formatInt(r.bestLegDarts)) + ' darts' : '-') + '</td></tr>';
+    });
+    return html + '</tbody></table></div></div>';
+  }
   function renderGame() {
     if (!S) return;
     var root = $('gameRoot');
@@ -1443,6 +1458,7 @@
     if (g.finished && g.winner != null && g.players && g.players[g.winner]) {
       html += '<div class="checkout-box"><div><div class="co-label">Match result</div><div class="co-route">' + esc(g.players[g.winner].name) + ' wins</div></div><div class="co-score">' + esc(C.modeLabel(g.mode)) + '</div></div>';
     }
+    html += matchSummaryHtml(g);
     html += '<div class="scoreboard mt10">';
     (g.players || []).forEach(function (p, i) {
       var active = i === g.currentPlayer && !g.finished;
@@ -1466,6 +1482,7 @@
       '<button type="button" class="btn sm" data-action="game-undo"' + (g.canUndo === false ? ' disabled' : '') + '>Undo</button>' +
       '<button type="button" class="btn sm" data-action="game-redo"' + (g.canRedo === false ? ' disabled' : '') + '>Redo</button>' +
       '<button type="button" class="btn sm" data-action="correct-last"' + ((g.throws || []).length ? '' : ' disabled') + '>Correct last</button>' +
+      (g.finished ? '<button type="button" class="btn sm primary" data-action="game-rematch">Rematch</button>' : '') +
       '<button type="button" class="btn sm ' + (g.finished ? '' : 'ghost') + '" data-action="game-end">' + (g.finished ? 'Close match' : 'End match') + '</button>' +
       '</div></div>';
     root.innerHTML = html;
@@ -1575,6 +1592,22 @@
       '<div class="hint">Best: <b>' + esc(lead.best.map(line).join(' \u00b7 ')) + '</b></div>' +
       (lead.worst.length > 1 ? '<div class="hint">Worst: <b>' + esc(lead.worst.map(line).join(' \u00b7 ')) + '</b></div>' : '') + '</div>';
   }
+  function heatmapHtml(segments) {
+    var m = C.segmentMatrix(segments);
+    if (!m || !(m.total > 0)) return '';
+    function cell(n) {
+      var a = n > 0 ? (0.2 + 0.72 * n / m.max) : 0;
+      return '<td class="heat-cell"><span style="opacity:' + a.toFixed(2) + '"></span><b>' + (n > 0 ? esc(C.formatInt(n)) : '') + '</b></td>';
+    }
+    function row(letter, key) {
+      return '<tr><th>' + letter + '</th>' + m.columns.map(function (c) { return cell(c[key]); }).join('') + '</tr>';
+    }
+    var head = m.columns.map(function (c) { return '<th>' + c.number + '</th>'; }).join('');
+    return '<div class="heatmap mt10"><div class="section-title">Hit map (darts by target)</div>' +
+      '<div class="heat-scroll"><table class="heat-tbl"><thead><tr><th></th>' + head + '</tr></thead><tbody>' +
+      row('T', 't') + row('D', 'd') + row('S', 's') + '</tbody></table></div>' +
+      '<div class="hint">Rows: T triple, D double, S single. Bull ' + esc(C.formatInt(m.bull)) + ' \u00b7 25 ' + esc(C.formatInt(m.outerBull)) + ' \u00b7 Miss ' + esc(C.formatInt(m.miss)) + ' \u00b7 ' + esc(C.formatInt(m.total)) + ' darts</div></div>';
+  }
   function renderCompare() {
     var host = $('statsCompare');
     if (!host) return;
@@ -1644,8 +1677,10 @@
           statTile('Double accuracy', C.formatPct(p.doubleAccuracy), C.formatInt(p.doubleHits) + ' / ' + C.formatInt(p.doubleAttempts)) +
           statTile('Practice accuracy', C.formatPct(p.practiceAccuracy), C.formatInt(p.practiceHits) + ' / ' + C.formatInt(p.practiceAttempts)) +
           statTile('Legs won', C.formatInt(p.legsWon), 'sets ' + C.formatInt(p.setsWon) + ' \u00b7 bulls ' + C.formatInt(p.bulls)) +
+          statTile('Shortest leg', p.bestLegDarts > 0 ? C.formatInt(p.bestLegDarts) + ' darts' : '-', 'fewest darts in a won leg') +
           '</div>';
         html += doublesSummaryHtml(p.doubleTargets);
+        html += heatmapHtml(p.segments);
         html += '<div class="grid cols-2 mt10"><div><div class="section-title">Scoring distribution</div><div class="bars">' + distributionHtml(p.distribution) + '</div></div>' +
           '<div><div class="section-title">Performance history</div><canvas class="chart sm" data-hist-player="' + esc(p.name) + '"></canvas></div></div>';
         var modes = p.byMode || [];
@@ -2391,6 +2426,7 @@
         segmentPicker('Correct last throw', lastLabel, function (l) { postAction('/api/game/correct', { label: l }, 'Corrected'); });
         break;
       }
+      case 'game-rematch': ui.lastScores = {}; postAction('/api/game/rematch', {}, 'Rematch started'); break;
       case 'game-end': postAction('/api/game/end', {}, 'Match closed'); break;
       case 'reload-history': loadHistory(); break;
       case 'cal-auto': postAction('/api/calibrate/auto', {}, 'Auto-calibration finished'); break;
