@@ -91,9 +91,14 @@ fun ScanTab(app: DartLensApp, state: ScanUiState, game: GameView?, onOpenGame: (
         PanelCard {
             val cand = state.calCandidate
             if (cand != null) {
-                CardTitle("Detected board", trailing = { StatusChip(if (cand.acceptable) "Ready" else "Low confidence", if (cand.acceptable) accent else pal.warn) })
+                CardTitle(if (state.autoDetect && !state.calibrated) "Board found automatically" else "Detected board", trailing = { StatusChip(if (cand.acceptable) "Ready" else "Low confidence", if (cand.acceptable) accent else pal.warn) })
                 InfoRow("Quality", "${(cand.quality * 100).roundToInt()} %")
-                Text(if (cand.acceptable) "Check the outline on the preview, then confirm the board." else cand.reason, color = if (cand.acceptable) pal.text else pal.warn, fontSize = 12.sp)
+                Text(
+                    if (!cand.acceptable) cand.reason
+                    else if (state.autoDetect && !state.calibrated) "The ring fits the board. Confirm now to use it at once, or wait: one more matching frame applies it automatically."
+                    else "Check the outline on the preview, then confirm the board.",
+                    color = if (cand.acceptable) pal.text else pal.warn, fontSize = 12.sp
+                )
                 if (cand.notes.isNotEmpty()) Text(cand.notes.joinToString(" · "), color = pal.muted, fontSize = 11.sp)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -123,11 +128,11 @@ fun ScanTab(app: DartLensApp, state: ScanUiState, game: GameView?, onOpenGame: (
                     OutlinedButton(onClick = { message = app.coordinator.setCalibrationDistortion(k1Slider.toDouble(), k2Slider.toDouble()); refreshKey++ }) { Text("Apply lens distortion") }
                 }
             } else {
-                CardTitle("Calibration", trailing = { StatusChip("None", pal.warn) })
-                Text("Point the camera at the whole board and run Auto-calibrate, or place the five markers by hand.", color = pal.muted, fontSize = 12.sp)
+                CardTitle("Calibration", trailing = { StatusChip(if (state.autoDetecting) "Searching" else "None", pal.warn) })
+                Text("Point the camera at the board. Auto-detect finds and fits it anywhere in the view, or run Auto-calibrate / place the five markers by hand.", color = pal.muted, fontSize = 12.sp)
                 SetupStep(1, "Start the camera", scanning, !scanning)
-                SetupStep(2, "Frame the board (ring turns green)", scanning && state.guideOk, scanning && !state.guideOk)
-                SetupStep(3, "Auto-calibrate or place 5 points", state.calCandidate != null || state.calibrated, scanning && state.guideOk && state.calCandidate == null)
+                SetupStep(2, "Board found (ring auto-fits, no centring)", scanning && state.guideOk, scanning && !state.guideOk)
+                SetupStep(3, "Auto-detect fits and calibrates, or place 5 points", state.calCandidate != null || state.calibrated, scanning && state.guideOk && state.calCandidate == null)
                 SetupStep(4, "Confirm the board", state.calibrated, state.calCandidate?.acceptable == true)
             }
             if (cand != null && !cand.acceptable) {
@@ -146,7 +151,7 @@ fun ScanTab(app: DartLensApp, state: ScanUiState, game: GameView?, onOpenGame: (
                 }, modifier = Modifier.weight(1f)) { Text(if (manualMode) "Cancel manual" else "Manual (5 points)") }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Camera guide ring", color = pal.muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                Text("Camera guide ring (auto-fit)", color = pal.muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
                 FilterChip(selected = showGuide, onClick = { showGuide = !showGuide; app.settings.showGuide = showGuide }, label = { Text(if (showGuide) "On" else "Off", fontSize = 11.sp) })
             }
         }

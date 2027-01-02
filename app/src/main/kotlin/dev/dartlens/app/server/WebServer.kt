@@ -333,6 +333,7 @@ class WebServer(private val app: DartLensApp) {
         "PRACTICE" -> GameMode.PRACTICE
         "CHECKOUT_PRACTICE", "CHECKOUT" -> GameMode.CHECKOUT_PRACTICE
         "BOBS_27", "BOBS27" -> GameMode.BOBS_27
+        "SHANGHAI" -> GameMode.SHANGHAI
         else -> GameMode.X01_501
     }
 
@@ -343,7 +344,10 @@ class WebServer(private val app: DartLensApp) {
 
     private fun configFromBody(body: JsonObject): Pair<GameConfig?, String?> {
         val mode = parseMode(str(body, "mode"))
-        val names = playerList(body)
+        val baseNames = playerList(body)
+        val botAvg = dbl(body, "botAverage") ?: 0.0
+        val withBot = mode.isX01 && botAvg >= 20.0 && baseNames.size < 4
+        val names = if (withBot) baseNames + "DartBot ${Math.round(botAvg)}" else baseNames
         return try {
             val cfg = GameConfig(
                 mode = mode, playerNames = names,
@@ -359,7 +363,9 @@ class WebServer(private val app: DartLensApp) {
                 practiceTarget = str(body, "practiceTarget") ?: "",
                 practiceRounds = (int(body, "practiceRounds") ?: 5).coerceIn(1, 50),
                 practiceSeed = int(body, "practiceSeed") ?: 1,
-                bobIncludesBull = bool(body, "bobIncludesBull", true)
+                bobIncludesBull = bool(body, "bobIncludesBull", true),
+                botPlayer = if (withBot) names.lastIndex else -1,
+                botAverage = if (withBot) botAvg.coerceIn(20.0, 130.0) else 0.0
             )
             cfg to null
         } catch (e: Exception) {
@@ -468,11 +474,12 @@ class WebServer(private val app: DartLensApp) {
     private fun hostJson(): JsonObject = buildJsonObject {
         val s = app.settings
         put("name", s.hostName); put("port", app.serverPort.value); put("adminPinSet", s.adminPin != null)
-        put("guestPermission", s.guestPermission); put("accent", s.accent); put("showGuide", s.showGuide)
+        put("guestPermission", s.guestPermission); put("accent", s.accent); put("showGuide", s.showGuide); put("autoDetect", s.autoDetect)
         put("theme", s.theme); put("density", s.density); put("scannerSensitivity", s.scannerSensitivity.toDouble())
         put("cameraLens", s.cameraLens); put("soundEnabled", s.soundEnabled); put("animationsEnabled", s.animationsEnabled)
+        put("voiceCaller", s.voiceCaller); put("favouriteDouble", s.favouriteDouble)
         put("storeEvaluations", s.storeEvaluations); put("dashboardWidgets", s.dashboardWidgets); put("dashboardHidden", s.dashboardHidden)
-        put("serverRunning", app.serverRunning.value); put("version", "3.0.0")
+        put("serverRunning", app.serverRunning.value); put("version", "3.1.0")
     }
 
     private fun dartJson(d: DartView): JsonObject = buildJsonObject {
@@ -498,6 +505,7 @@ class WebServer(private val app: DartLensApp) {
             put("countUpRounds", c.countUpRounds); put("atcIncludeBull", c.atcIncludeBull)
             put("practiceDrill", c.practiceDrill.name); put("practiceTarget", c.practiceTarget)
             put("practiceRounds", c.practiceRounds); put("bobIncludesBull", c.bobIncludesBull)
+            put("botPlayer", c.botPlayer); put("botAverage", c.botAverage)
             putJsonArray("players") { c.playerNames.forEach { add(JsonPrimitive(it)) } }
         })
         putJsonArray("players") {
@@ -529,8 +537,25 @@ class WebServer(private val app: DartLensApp) {
                 })
             }
         }
-        val hint = if (!g.finished && g.config.mode.isX01) CheckoutCalculator.suggest(g.state.current.score, 3 - g.state.turnDart, g.config.outRule) else null
+        val fav = app.settings.favouriteDouble
+        val routes = if (!g.finished && g.config.mode.isX01) CheckoutCalculator.suggestRoutes(g.state.current.score, 3 - g.state.turnDart, g.config.outRule, fav, 3) else emptyList()
+        val hint = routes.firstOrNull()
         put("checkout", hint?.let { r -> buildJsonArray { r.darts.forEach { add(JsonPrimitive(it.label)) } } } ?: JsonPrimitive(null as String?))
+        putJsonArray("checkoutRoutes") { routes.forEach { r -> add(buildJsonArray { r.darts.forEach { add(JsonPrimitive(it.label)) } }) } }
+        if (g.config.mode.isX01) {
+            val table = CheckoutCalculator.table(g.config.outRule, fav)
+            putJsonArray("checkoutTable") { table.forEach { (score, route) -> add(buildJsonObject { put("score", score); put("route", route.label) }) } }
+        }
+        val lastTurn = g.state.turns.lastOrNull()
+        put("lastTurn", lastTurn?.let { t ->
+            buildJsonObject {
+                put("index", g.state.turns.size); put("playerIndex", t.playerIndex)
+                put("playerName", g.state.players.getOrNull(t.playerIndex)?.name ?: "")
+                put("scored", t.scored); put("bust", t.bust); put("checkout", t.checkout); put("darts", t.darts.size)
+                put("legWon", g.state.lastEvent == "LEG"); put("setWon", g.state.lastEvent == "SET")
+                put("matchWon", g.state.finished && g.state.winner == t.playerIndex)
+            }
+        } ?: JsonPrimitive(null as String?))
     }
 
     private fun scanJson(s: ScanUiState): JsonObject = buildJsonObject {
@@ -542,6 +567,8 @@ class WebServer(private val app: DartLensApp) {
         put("calibrationReport", s.calibrationReport); put("lastEvent", s.lastEvent); put("snapshotVersion", s.snapshotVersion)
         put("guideOk", s.guideOk); put("guideCode", s.guideCode); put("guideMessage", s.guideMessage)
         put("guideCenterX", s.guideCenterX); put("guideCenterY", s.guideCenterY)
+        put("guideRadiusX", s.guideRadiusX); put("guideRadiusY", s.guideRadiusY); put("guideFitted", s.guideFitted)
+        put("autoDetect", s.autoDetect); put("autoDetecting", s.autoDetecting)
         put("distortionK1", s.distortionK1); put("distortionK2", s.distortionK2)
         put("skippedFrames", s.skippedFrames)
         put("diagnostics", diagnosticsJson(s))
@@ -700,6 +727,7 @@ class WebServer(private val app: DartLensApp) {
         put("doubleHits", c.doubleHits); put("doubleAttempts", c.doubleAttempts); put("doubleAccuracy", round2(c.doubleAccuracy))
         put("practiceHits", c.practiceHits); put("practiceAttempts", c.practiceAttempts); put("practiceAccuracy", round2(c.practiceAccuracy))
         put("bulls", c.bulls)
+        putJsonArray("doubleTargets") { c.doubleTargets.forEach { d -> add(buildJsonObject { put("target", d.target); put("label", d.label); put("attempts", d.attempts); put("hits", d.hits); put("percent", round2(d.percent)) }) } }
         putJsonArray("distribution") { c.distribution.forEach { add(JsonPrimitive(it)) } }
         putJsonArray("byMode") {
             c.byMode.forEach { m -> add(buildJsonObject {
@@ -775,11 +803,12 @@ class WebServer(private val app: DartLensApp) {
             put("processingWidth", s.processingWidth)
             put("acceptConfidence", s.acceptConfidence.toDouble()); put("boundaryGuardMm", s.boundaryGuardMm.toDouble())
             put("cameraShiftThreshold", s.cameraShiftThreshold.toDouble())
-            put("showGuide", s.showGuide); put("keepScreenOn", s.keepScreenOn); put("accent", s.accent)
+            put("showGuide", s.showGuide); put("autoDetect", s.autoDetect); put("keepScreenOn", s.keepScreenOn); put("accent", s.accent)
             put("theme", s.theme); put("density", s.density); put("scannerSensitivity", s.scannerSensitivity.toDouble())
             put("cameraLens", s.cameraLens); put("soundEnabled", s.soundEnabled); put("animationsEnabled", s.animationsEnabled)
+            put("voiceCaller", s.voiceCaller); put("favouriteDouble", s.favouriteDouble)
             put("storeEvaluations", s.storeEvaluations); put("dashboardWidgets", s.dashboardWidgets); put("dashboardHidden", s.dashboardHidden)
-            put("version", "3.0.0")
+            put("version", "3.1.0")
             put("benchmark", "GET /api/benchmark")
         }
     }
@@ -800,12 +829,15 @@ class WebServer(private val app: DartLensApp) {
         if (body.containsKey("cameraShiftThreshold")) { dbl(body, "cameraShiftThreshold")?.let { s.cameraShiftThreshold = it.toFloat(); scannerChanged = true } }
         if (body.containsKey("scannerSensitivity")) { dbl(body, "scannerSensitivity")?.let { s.scannerSensitivity = it.toFloat(); scannerChanged = true } }
         if (body.containsKey("showGuide")) s.showGuide = bool(body, "showGuide", s.showGuide)
+        if (body.containsKey("autoDetect")) { s.autoDetect = bool(body, "autoDetect", s.autoDetect); app.coordinator.applyScannerSettings() }
         if (body.containsKey("keepScreenOn")) s.keepScreenOn = bool(body, "keepScreenOn", s.keepScreenOn)
         if (body.containsKey("accent")) str(body, "accent")?.let { if (it in setOf("red", "amber", "blue", "teal", "violet", "green")) { s.accent = it; app.accentFlow.value = it } }
         if (body.containsKey("theme")) str(body, "theme")?.let { s.theme = it; app.themeFlow.value = s.theme }
         if (body.containsKey("density")) str(body, "density")?.let { s.density = it; app.densityFlow.value = s.density }
         if (body.containsKey("cameraLens")) s.cameraLens = if (str(body, "cameraLens") == "front") "front" else "back"
         if (body.containsKey("soundEnabled")) s.soundEnabled = bool(body, "soundEnabled", s.soundEnabled)
+        if (body.containsKey("voiceCaller")) s.voiceCaller = bool(body, "voiceCaller", s.voiceCaller)
+        if (body.containsKey("favouriteDouble")) int(body, "favouriteDouble")?.let { s.favouriteDouble = it }
         if (body.containsKey("animationsEnabled")) s.animationsEnabled = bool(body, "animationsEnabled", s.animationsEnabled)
         if (body.containsKey("storeEvaluations")) s.storeEvaluations = bool(body, "storeEvaluations", s.storeEvaluations)
         if (body.containsKey("dashboardWidgets")) s.dashboardWidgets = str(body, "dashboardWidgets") ?: ""

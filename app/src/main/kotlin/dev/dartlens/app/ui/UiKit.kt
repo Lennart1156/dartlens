@@ -302,12 +302,20 @@ fun CameraPreview(
                 paint.isFakeBoldText = true
                 drawContext.canvas.nativeCanvas.drawText(t, x, y, paint)
             }
-            // Camera position target ring (green when the board is framed).
+            // Auto-fitted guide ring: follows the detected board wherever it is in the view.
             if (showGuide && state.scanning) {
                 val cx = (state.guideCenterX * size.width).toFloat()
                 val cy = (state.guideCenterY * size.height).toFloat()
-                val r = minOf(size.width, size.height) * 0.36f
-                drawCircle(if (state.guideOk) accent else pal.bad, radius = r, center = Offset(cx, cy), style = Stroke(2.5f), alpha = 0.75f)
+                val ringColor = if (state.guideOk) accent else pal.bad
+                val ringAlpha = if (state.guideOk) 0.85f else 0.75f
+                if (state.guideFitted && state.guideRadiusX > 0.0 && state.guideRadiusY > 0.0) {
+                    val rx = (state.guideRadiusX * size.width).toFloat()
+                    val ry = (state.guideRadiusY * size.height).toFloat()
+                    drawOval(ringColor, topLeft = Offset(cx - rx, cy - ry), size = Size(rx * 2f, ry * 2f), style = Stroke(2.5f), alpha = ringAlpha)
+                } else {
+                    val r = minOf(size.width, size.height) * 0.36f
+                    drawCircle(ringColor, radius = r, center = Offset(cx, cy), style = Stroke(2.5f), alpha = ringAlpha)
+                }
                 drawCircle(Color.White, radius = 3f, center = Offset(cx, cy))
             }
             // Detected board waiting for confirmation: outer board edge, double ring, centre and 20 marker.

@@ -18,7 +18,7 @@
     <a href="#docs">Docs</a>
     <a href="#limits">Limits</a>
   </nav>
-  <span class="pill ok">Android &middot; v3.0.0</span>
+  <span class="pill ok">Android &middot; v3.1.0</span>
 </header>
 
 <main>
@@ -28,7 +28,7 @@
       <p class="lead">An independent dart scanner and scorer for Android. Point the phone camera at a dartboard. DartLens finds where each dart tip landed, maps it to a score, tracks your games and statistics, and hosts the scoreboard website for phones, tablets and PCs on your Wi-Fi.</p>
       <div class="row">
         <a class="btn primary" href="#download">Download the APK</a>
-        <a class="btn" href="release-notes.html">Release notes 3.0.0</a>
+        <a class="btn" href="release-notes.html">Release notes 3.1.0</a>
       </div>
       <div class="row pills">
         <span class="pill">Package dev.dartlens</span>
@@ -40,15 +40,15 @@
   </section>
 
   <section class="notice warn">
-    <strong>Read this first.</strong> The scanner was built and measured on frames from a software renderer only. No phone, emulator, real camera or browser was available in the build environment. Version 1.0.0 was installed and run on a phone by the user; versions 1.0.1 to 1.0.3 and 3.0.0 have not been run on a device yet. The new Compose screens and the web UI were not viewed. All accuracy numbers below are synthetic. They do not describe real cameras or real dartboards.
+    <strong>Read this first.</strong> The scanner was built and measured on frames from a software renderer only. No phone, emulator, real camera or browser was available in the build environment. Version 1.0.0 was installed and run on a phone by the user; versions 1.0.1 to 1.0.3, 3.0.0 and 3.1.0 have not been run on a device yet. The Compose screens and the web UI were not viewed, and the voice caller was not heard on a phone or in a browser. All accuracy numbers below are synthetic. They do not describe real cameras or real dartboards.
   </section>
 
   <section id="features">
     <h2>What it does</h2>
     <div class="cards">
       <div class="card">
-        <h3>New design, every screen</h3>
-        <p>Dark charcoal theme with a subtle red accent, six accent colours, light / dark / system mode, Compact and Comfortable density, clean cards and typography, animated score changes and optional sound effects. Sights and animations can be switched off. Every screen was redesigned, not only the dashboard.</p>
+        <h3>Voice caller</h3>
+        <p>Speaks each completed turn like a referee: the score, 180, bust, no score, checkout and game shot (leg, set and match). Uses the phone text-to-speech engine and the browser speech voice on the LAN website. Switch it on or off in Settings.</p>
       </div>
       <div class="card">
         <h3>Customisable dashboard</h3>
@@ -63,8 +63,12 @@
         <p>Every detection carries detection, tip, calibration and score confidence, board millimetres, segment and boundary distance. Low-confidence darts, boundary darts, weak or moved calibration never score silently: they wait in <em>Needs review</em> for Accept, Correct or Reject.</p>
       </div>
       <div class="card">
-        <h3>Calibration wizard</h3>
-        <p>Automatic board, centre, ring, segment and orientation detection with a live overlay and quality score. Manual 5-point correction, Brown lens distortion sliders (manual only, no automatic estimate), multiple saved profiles and a camera movement warning that pauses scoring.</p>
+        <h3>Automatic board detection and auto-fit</h3>
+        <p>The board is found and calibrated anywhere in the view: no centring and no button press. The guide ring moves and scales with the detected board and turns green as soon as the board is usable. After a camera move the board is found again in the background. Manual 5-point correction, Brown k1/k2 distortion sliders, saved profiles and live quality score remain.</p>
+      </div>
+      <div class="card">
+        <h3>Smart checkout and DartBot</h3>
+        <p>Checkout hints show up to three routes and prefer your favourite double. A full checkout table covers 2 to 170 on the phone and the web. Play X01 against DartBot at seven levels from 40 to 100 average: the bot throws its visit at once and respects double-in and double-out.</p>
       </div>
       <div class="card">
         <h3>Diagnostics</h3>
@@ -72,11 +76,11 @@
       </div>
       <div class="card">
         <h3>Games and practice</h3>
-        <p>501, 301, 701, 1001, custom starting score, Cricket, Count Up, Around the Clock, Bob's 27, Practice mode and Checkout Practice. Custom names, legs and sets, double-in, double-out, master-out, turn management, bust detection, undo, redo, correction and match resume. Practice drills: Around the Clock, target doubles, target triples, bullseye, random target.</p>
+        <p>501, 301, 701, 1001, custom starting score, Cricket, Count Up, Around the Clock, Bob's 27, Shanghai, Practice mode and Checkout Practice. Custom names, legs and sets, double-in, double-out, master-out, turn management, bust detection, undo, redo, correction and match resume. Play against DartBot in X01. Practice drills: Around the Clock, target doubles, target triples, bullseye, random target.</p>
       </div>
       <div class="card">
         <h3>Advanced statistics</h3>
-        <p>Three-dart average, first-nine average, checkout percentage, highest checkout, 180 / 140+ / 100+ counts, double accuracy, scoring distribution, win rate, performance history, interactive charts, player comparison and filters by date, mode, player and match. Only recorded matches are counted.</p>
+        <p>Three-dart average, first-nine average, checkout percentage, highest checkout, 180 / 140+ / 100+ counts, double accuracy, best and worst doubles by target, scoring distribution, win rate, performance history, interactive charts, player comparison and filters by date, mode, player and match. Only recorded matches are counted.</p>
       </div>
       <div class="card">
         <h3>LAN website and data</h3>
@@ -124,7 +128,7 @@
             <tr><td>Camera move: events / accepted while moved</td><td>{{CAM_MOVED}} / {{CAM_ACCEPTED_MOVED}}</td></tr>
             <tr><td>Camera restore: events / correct dart after</td><td>{{CAM_RESTORED}} / {{CAM_RESTORE_OK}}</td></tr>
             <tr><td>Shift score same view / dart / moved</td><td>{{SH_SAME}} / {{SH_DART}} / {{SH_MOVED}} (threshold {{SH_THRESHOLD}})</td></tr>
-            <tr><td>Auto-calibration quality (3 cameras)</td><td>{{CAL_Q}}</td></tr>
+            <tr><td>Auto-calibration quality (4 cameras, one off-centre)</td><td>{{CAL_Q}}</td></tr>
             <tr><td>Auto-calibration max board error</td><td>{{CAL_ERR}}</td></tr>
             <tr><td>Hidden dart revealed: score correct / flagged recovered</td><td>{{OCC_OK}} / {{OCC_RECOVERED}}</td></tr>
             <tr><td>Multi-view fusion: single-view mean / fused error</td><td>{{FUSION_SINGLE}} mm / {{FUSION_FUSED}} mm</td></tr>
@@ -149,21 +153,21 @@
     <h2>Download</h2>
     <div class="two-col">
       <div class="panel">
-        <h3>DartLens 3.0.0 APK</h3>
+        <h3>DartLens 3.1.0 APK</h3>
         <p class="small">Signed release build. Install on an Android phone with Android 8.0 or newer.</p>
         <div class="row">
-          <a class="btn primary" href="{{APK_URL}}">Download DartLens-3.0.0.apk</a>
-          <span class="pill">15.2 MB</span>
+          <a class="btn primary" href="{{APK_URL}}">Download DartLens-3.1.0.apk</a>
+          <span class="pill">15.3 MB</span>
           <span class="pill">minSdk 26 &middot; targetSdk 34</span>
         </div>
         <p class="small mono sha">SHA-256: {{APK_SHA}}</p>
         <p class="small muted">The APK belongs to the release page: <a href="{{RELEASE_PAGE}}">releases</a>. The older 1.0.3 APK stays on release v1.0.0.</p>
         <h3>Install</h3>
         <ol class="steps">
-          <li>Copy the APK to the phone, or run <code>adb install -r DartLens-3.0.0.apk</code>.</li>
+          <li>Copy the APK to the phone, or run <code>adb install -r DartLens-3.1.0.apk</code>.</li>
           <li>Open DartLens and allow Camera and Notifications. The Home dashboard shows scanner, camera, calibration and server status.</li>
-          <li>Open <b>Scan</b>, press <b>Start camera</b> and point the camera at the whole board. The framing ring is red until the position is right, then green.</li>
-          <li>Press <b>Auto-calibrate</b>, check the detected geometry on the live overlay and press <b>Confirm</b>. If quality is low, use manual 5-point correction or the distortion sliders.</li>
+          <li>Open <b>Scan</b>, press <b>Start camera</b> and point the camera at the board. It does not need to be centred: the board is detected, the ring fits it and the calibration is applied automatically after two matching frames. The ring turns green when the board is usable.</li>
+          <li>Optional check: press <b>Auto-calibrate</b>, check the detected geometry on the live overlay and press <b>Confirm</b>. If quality is low, use manual 5-point correction or the distortion sliders.</li>
           <li>Start the server on Home or in <b>Network</b> and scan the QR code on another device in the same Wi-Fi, or open the shown URL.</li>
           <li>Start a game or practice drill. Low-confidence darts wait under <b>Needs review</b>. Backups are under Settings.</li>
         </ol>
@@ -172,7 +176,7 @@
         <h3>Signing and source</h3>
         <p class="small">The APK is signed with APK Signature Scheme v2. The repository contains a local test keystore with the default password <code>dartlens-local-release</code>. It is for local installs only. Make your own keystore before a public release.</p>
         <p class="small">Source layout: <code>:core</code> (scanner, calibration, game, statistics), <code>:app</code> (Android, CameraX, Room, Ktor, Compose UI 3.0, web UI), <code>:benchmark</code> (measured results). Build steps are in <a href="https://github.com/Lennart1156/dartlens/blob/main/docs/BUILD.md">build instructions</a>.</p>
-        <p class="small">Tests: 65 core tests, 15 web tests (<code>node scripts/web-test.mjs</code>).</p>
+        <p class="small">Tests: 84 core tests, 16 web tests (<code>node scripts/web-test.mjs</code>).</p>
         <p class="small muted">This site is served by GitHub Pages. It loads no external fonts, scripts or images.</p>
       </div>
     </div>
@@ -181,12 +185,12 @@
   <section id="docs">
     <h2>Documentation</h2>
     <div class="cards">
-      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/RELEASE_NOTES.md"><h3>Release notes 3.0.0</h3><p>Highlights, measured results, limits and what is not verified.</p></a>
+      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/RELEASE_NOTES.md"><h3>Release notes 3.1.0</h3><p>Highlights, measured results, limits and what is not verified.</p></a>
       <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/BUILD.md"><h3>Build instructions</h3><p>Toolchain, Gradle flags for small machines, tests, benchmark, signing, APK verification.</p></a>
       <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/USER_GUIDE.md"><h3>User guide</h3><p>Install, dashboard, scan and calibration, games and practice, statistics, diagnostics, LAN website, backup, troubleshooting.</p></a>
       <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/ARCHITECTURE.md"><h3>Architecture</h3><p>Modules, calibration and distortion, scanner pipeline, confidence, game and statistics engine, Room data, REST and WebSocket API, web UI.</p></a>
       <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/BENCHMARK.md"><h3>Benchmark notes</h3><p>Method, full measured tables, unit test summary, known weaknesses and next steps.</p></a>
-      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/CHANGELOG.md"><h3>Changelog</h3><p>All changes in 3.0.0 and earlier versions.</p></a>
+      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/CHANGELOG.md"><h3>Changelog</h3><p>All changes in 3.1.0 and earlier versions.</p></a>
     </div>
   </section>
 
@@ -217,7 +221,7 @@
 </main>
 
 <footer class="site-foot">
-  <span>DartLens 3.0.0 &middot; independent dart scanner &middot; no Autodarts or Winmau code or assets</span>
+  <span>DartLens 3.1.0 &middot; independent dart scanner &middot; no Autodarts or Winmau code or assets</span>
   <span><a href="index.html">Top</a></span>
 </footer>
 </body>

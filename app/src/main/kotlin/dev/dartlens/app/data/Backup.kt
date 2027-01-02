@@ -27,7 +27,7 @@ import kotlinx.serialization.json.putJsonArray
  */
 object Backup {
     const val SCHEMA = 1
-    const val VERSION = "3.0.0"
+    const val VERSION = "3.1.0"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     private fun str(o: JsonObject, key: String): String? = o[key]?.jsonPrimitive?.contentOrNull
@@ -51,8 +51,9 @@ object Backup {
                 put("processingWidth", s.processingWidth); put("acceptConfidence", s.acceptConfidence.toDouble())
                 put("boundaryGuardMm", s.boundaryGuardMm.toDouble()); put("cameraShiftThreshold", s.cameraShiftThreshold.toDouble())
                 put("scannerSensitivity", s.scannerSensitivity.toDouble()); put("cameraLens", s.cameraLens)
-                put("showGuide", s.showGuide); put("keepScreenOn", s.keepScreenOn)
+                put("showGuide", s.showGuide); put("autoDetect", s.autoDetect); put("keepScreenOn", s.keepScreenOn)
                 put("soundEnabled", s.soundEnabled); put("animationsEnabled", s.animationsEnabled)
+                put("voiceCaller", s.voiceCaller); put("favouriteDouble", s.favouriteDouble)
                 put("storeEvaluations", s.storeEvaluations)
                 put("dashboardWidgets", s.dashboardWidgets); put("dashboardHidden", s.dashboardHidden)
                 put("hostName", s.hostName); put("guestPermission", s.guestPermission); put("serverPort", s.serverPort)
@@ -77,7 +78,8 @@ object Backup {
                     put("legsToWin", g.legsToWin); put("setsToWin", g.setsToWin)
                     put("practiceDrill", g.practiceDrill); put("practiceTarget", g.practiceTarget)
                     put("practiceRounds", g.practiceRounds); put("practiceSeed", g.practiceSeed)
-                    put("bobIncludesBull", g.bobIncludesBull); put("updatedAtMs", g.updatedAtMs)
+                    put("bobIncludesBull", g.bobIncludesBull); put("botPlayer", g.botPlayer); put("botAverage", g.botAverage)
+                    put("updatedAtMs", g.updatedAtMs)
                 })
             }
             putJsonArray("throws") {
@@ -141,7 +143,9 @@ object Backup {
                     legsToWin = int(o, "legsToWin") ?: 1, setsToWin = int(o, "setsToWin") ?: 1,
                     practiceDrill = str(o, "practiceDrill") ?: "AROUND_THE_CLOCK", practiceTarget = str(o, "practiceTarget") ?: "",
                     practiceRounds = int(o, "practiceRounds") ?: 5, practiceSeed = int(o, "practiceSeed") ?: 1,
-                    bobIncludesBull = bool(o, "bobIncludesBull") ?: true, updatedAtMs = long(o, "updatedAtMs") ?: 0
+                    bobIncludesBull = bool(o, "bobIncludesBull") ?: true,
+                    botPlayer = int(o, "botPlayer") ?: -1,
+                    botAverage = dbl(o, "botAverage") ?: 0.0, updatedAtMs = long(o, "updatedAtMs") ?: 0
                 ))
             }
             for (el in throwsJson) {
@@ -185,8 +189,11 @@ object Backup {
         dbl(o, "scannerSensitivity")?.let { s.scannerSensitivity = it.toFloat() }
         str(o, "cameraLens")?.let { s.cameraLens = it }
         bool(o, "showGuide")?.let { s.showGuide = it }
+        bool(o, "autoDetect")?.let { s.autoDetect = it }
         bool(o, "keepScreenOn")?.let { s.keepScreenOn = it }
         bool(o, "soundEnabled")?.let { s.soundEnabled = it }
+        bool(o, "voiceCaller")?.let { s.voiceCaller = it }
+        int(o, "favouriteDouble")?.let { s.favouriteDouble = it }
         bool(o, "animationsEnabled")?.let { s.animationsEnabled = it }
         bool(o, "storeEvaluations")?.let { s.storeEvaluations = it }
         str(o, "dashboardWidgets")?.let { s.dashboardWidgets = it }

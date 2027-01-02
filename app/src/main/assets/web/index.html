@@ -159,6 +159,7 @@
                 <option value="PRACTICE">Practice</option>
                 <option value="CHECKOUT_PRACTICE">Checkout Practice</option>
                 <option value="BOBS_27">Bob's 27</option>
+                <option value="SHANGHAI">Shanghai</option>
               </select>
             </label>
             <label class="field"><span>Player</span><select id="statsPlayer"><option value="">All players</option></select></label>
@@ -211,6 +212,7 @@
                 <button type="button" class="btn primary" data-action="cal-auto">Auto-calibrate</button>
                 <button type="button" class="btn" data-action="cal-reset">Reset background</button>
               </div>
+              <p class="hint mt6">Auto-detect is on by default: the board is found and fitted anywhere in the view. Auto-calibrate runs one scan with an explicit check.</p>
               <div id="calCandidate" class="mt10"></div>
             </div>
           </div>
@@ -376,6 +378,22 @@
                 </div>
               </div>
               <label class="toggle"><input type="checkbox" id="setSound"><span><b>Sound effects</b><small>Short tones for dart detected, score, bust, checkout and match won.</small></span></label>
+              <label class="toggle"><input type="checkbox" id="setVoiceCaller"><span><b>Voice caller</b><small>Speaks the score, bust, checkout and game shot with this device's speech voice (when available).</small></span></label>
+              <label class="field"><span>Favourite checkout double</span>
+                <select id="setFavouriteDouble">
+                  <option value="0">None</option>
+                  <option value="20">D20</option>
+                  <option value="16">D16</option>
+                  <option value="18">D18</option>
+                  <option value="12">D12</option>
+                  <option value="10">D10</option>
+                  <option value="8">D8</option>
+                  <option value="4">D4</option>
+                  <option value="2">D2</option>
+                  <option value="1">D1</option>
+                  <option value="25">Bull</option>
+                </select>
+              </label>
               <label class="toggle"><input type="checkbox" id="setAnimations"><span><b>Animations</b><small>Score change pulses and chart transitions.</small></span></label>
               <div id="appearanceMsg" class="msg"></div>
             </div>
@@ -395,7 +413,8 @@
               <label class="field"><span>Detection confidence threshold <b id="setConfidenceVal">70 %</b></span><input type="range" id="setConfidence" min="55" max="95" step="5" value="70"></label>
               <label class="field"><span>Boundary guard <b id="setGuardVal">2.5 mm</b></span><input type="range" id="setGuard" min="1" max="6" step="0.5" value="2.5"></label>
               <label class="field"><span>Camera move check <b id="setShiftVal">92 %</b></span><input type="range" id="setShift" min="85" max="98" step="1" value="92"></label>
-              <label class="toggle"><input type="checkbox" id="setShowGuide"><span><b>Camera position ring</b><small>Red ring when the camera is in the wrong place, green when it is right.</small></span></label>
+              <label class="toggle"><input type="checkbox" id="setShowGuide"><span><b>Camera guide ring (auto-fit)</b><small>Red ring when the board is cut off or too small, green when it is ready. The ring moves and scales with the detected board.</small></span></label>
+              <label class="toggle"><input type="checkbox" id="setAutoDetect"><span><b>Automatic board detect and auto-fit</b><small>Finds the board anywhere in the view, fits the ring to it and calibrates without centring or a button press.</small></span></label>
               <div class="row mt10"><button type="button" class="btn primary" id="btnSaveScanner">Save scanner options</button></div>
               <p class="hint">Darts below the confidence threshold, or closer to a scoring line than the boundary guard, wait in Needs review instead of being scored. Changing the processing width resets the background model.</p>
               <div id="scannerMsg" class="msg"></div>
@@ -434,7 +453,7 @@
             </div>
 
             <div class="card">
-              <div class="card-head"><h2>About DartLens</h2><span class="chip">v3.0.0</span></div>
+              <div class="card-head"><h2>About DartLens</h2><span class="chip">v3.1.0</span></div>
               <div id="aboutBox" class="small"></div>
             </div>
           </div>

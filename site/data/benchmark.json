@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generatedAt": "2027-01-02T06:14:34.505590597Z",
+    "generatedAt": "2027-01-02T16:30:27.460810746Z",
     "dataKind": "synthetic",
     "note": "Measured by running the real scanner pipeline on frames rendered by SyntheticBoard. Synthetic data only: it does not measure accuracy on real cameras or real boards.",
     "environment": {
@@ -8,7 +8,7 @@
         "os": "Linux",
         "cpus": 4
     },
-    "durationMs": 141741,
+    "durationMs": 256344,
     "allSegments": {
         "total": 63,
         "detected": 63,
@@ -88,7 +88,7 @@
                 "camera": 0,
                 "quality": 0.82,
                 "maxBoardErrorMm": 1.66,
-                "timeMs": 60.12,
+                "timeMs": 96.32,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
@@ -99,7 +99,7 @@
                 "camera": 1,
                 "quality": 0.84,
                 "maxBoardErrorMm": 1.56,
-                "timeMs": 50.76,
+                "timeMs": 81.88,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
@@ -110,14 +110,70 @@
                 "camera": 2,
                 "quality": 0.87,
                 "maxBoardErrorMm": 1.46,
-                "timeMs": 51.39,
+                "timeMs": 87.63,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
                 "dartDetected": "S20",
                 "dartBedCorrect": true
+            },
+            {
+                "camera": 3,
+                "quality": 0.81,
+                "maxBoardErrorMm": 1.58,
+                "timeMs": 73.22,
+                "autoDetected": true,
+                "notes": "Centre locked to inner bull",
+                "dartTruth": "D20",
+                "dartDetected": "D20",
+                "dartBedCorrect": true
             }
-        ]
+        ],
+        "autoAcquire": {
+            "frames": 2,
+            "minQuality": 0.65,
+            "appliedCameras": 4,
+            "cameras": 4,
+            "firstFrameApplied": 0,
+            "rows": [
+                {
+                    "camera": 0,
+                    "quality": 0.82,
+                    "centerX": 0.499,
+                    "centerY": 0.498,
+                    "firstFrameApplied": false,
+                    "applied": true,
+                    "streak": 2
+                },
+                {
+                    "camera": 1,
+                    "quality": 0.85,
+                    "centerX": 0.499,
+                    "centerY": 0.498,
+                    "firstFrameApplied": false,
+                    "applied": true,
+                    "streak": 2
+                },
+                {
+                    "camera": 2,
+                    "quality": 0.87,
+                    "centerX": 0.499,
+                    "centerY": 0.498,
+                    "firstFrameApplied": false,
+                    "applied": true,
+                    "streak": 2
+                },
+                {
+                    "camera": 3,
+                    "quality": 0.81,
+                    "centerX": 0.633,
+                    "centerY": 0.525,
+                    "firstFrameApplied": false,
+                    "applied": true,
+                    "streak": 2
+                }
+            ]
+        }
     },
     "multiViewFusion": {
         "truthXmm": 42.0,
@@ -239,7 +295,23 @@
                 "confidence": 0.92,
                 "recovered": false
             }
-        ]
+        ],
+        "tracking": {
+            "jitterStdXmm": 0.023,
+            "jitterStdYmm": 0.027,
+            "jitterFrames": 22,
+            "briefLossSameTrack": true,
+            "briefLossExtraLandings": 0,
+            "briefLossRemovals": 0,
+            "closeDartGapMm": 17.97,
+            "closeDartsDetected": 2,
+            "closeDartsActive": 2,
+            "clusterLanded": 3,
+            "clusterActive": 3,
+            "clusterRemovedCorrect": true,
+            "clusterActiveAfterPull": 2,
+            "clusterExtraLandings": 0
+        }
     },
     "lensDistortion": {
         "k1": -0.45,
@@ -261,10 +333,10 @@
     "latency": {
         "frames": 40,
         "resolution": "960x540 -> 640x360 processing",
-        "meanMs": 98.29,
-        "medianMs": 95.96,
-        "p95Ms": 126.76,
-        "maxMs": 132.8,
+        "meanMs": 153.93,
+        "medianMs": 148.13,
+        "p95Ms": 189.63,
+        "maxMs": 197.24,
         "threads": 4
     }
 }

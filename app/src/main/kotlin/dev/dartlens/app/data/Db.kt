@@ -56,6 +56,8 @@ data class GameEntity(
     val practiceRounds: Int = 5,
     val practiceSeed: Int = 1,
     val bobIncludesBull: Boolean = true,
+    val botPlayer: Int = -1,
+    val botAverage: Double = 0.0,
     val updatedAtMs: Long = 0
 )
 
@@ -214,7 +216,7 @@ interface EvaluationDao {
 
 @Database(
     entities = [CalibrationEntity::class, GameEntity::class, ThrowEntity::class, DeviceEntity::class, EvaluationEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -243,9 +245,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 2 -> 3: bot opponent settings on games. Existing rows get no bot. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE games ADD COLUMN botPlayer INTEGER NOT NULL DEFAULT -1")
+                db.execSQL("ALTER TABLE games ADD COLUMN botAverage REAL NOT NULL DEFAULT 0.0")
+            }
+        }
+
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "dartlens.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

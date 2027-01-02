@@ -12,11 +12,11 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
-APK = os.path.join(ROOT, "dist", "DartLens-3.0.0.apk")
-APK_SHA = "ee02a4da91bae29094a8e013d636d4d0bf71b604ef6a67dddc3154f4744f6c5d"
+APK = os.path.join(ROOT, "dist", "DartLens-3.1.0.apk")
+APK_SHA = "33fd84102f9bbc862ea575eb4b208d98a47007dabb949fdb4119db20f8741546"
 OWNER = "Lennart1156"
 REPO = "dartlens"
-APK_URL = f"https://github.com/{OWNER}/{REPO}/releases/download/v3.0.0/DartLens-3.0.0.apk"
+APK_URL = f"https://github.com/{OWNER}/{REPO}/releases/download/v3.1.0/DartLens-3.1.0.apk"
 RELEASE_PAGE = f"https://github.com/{OWNER}/{REPO}/releases"
 
 DOCS = [
@@ -185,7 +185,7 @@ PAGE = """<!doctype html>
 <p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
 </main>
 <footer class="site-foot">
-  <span>DartLens 3.0.0 &middot; independent dart scanner</span>
+  <span>DartLens 3.1.0 &middot; independent dart scanner</span>
   <span><a href="index.html">Home</a></span>
 </footer>
 </body>

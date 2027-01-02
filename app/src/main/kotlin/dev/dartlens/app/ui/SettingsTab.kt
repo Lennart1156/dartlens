@@ -139,8 +139,18 @@ fun SettingsTab(
                 Switch(checked = s.soundEnabled, onCheckedChange = { s.soundEnabled = it; refresh() })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Voice caller (scores, busts, checkouts, game shots)", color = pal.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Switch(checked = s.voiceCaller, onCheckedChange = { s.voiceCaller = it; if (it) app.voice.speak("Voice caller on"); refresh() })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Keep the screen on", color = pal.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 Switch(checked = s.keepScreenOn, onCheckedChange = { s.keepScreenOn = it; refresh() })
+            }
+            Text("Favourite checkout double (used first in checkout hints)", color = pal.muted, fontSize = 11.sp)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0 to "None", 20 to "D20", 16 to "D16", 18 to "D18", 12 to "D12", 10 to "D10", 8 to "D8", 4 to "D4", 2 to "D2", 1 to "D1", 25 to "Bull").forEach { (v, l) ->
+                    FilterChip(selected = s.favouriteDouble == v, onClick = { s.favouriteDouble = v; refresh() }, label = { Text(l, fontSize = 12.sp) })
+                }
             }
         }
 
@@ -156,8 +166,12 @@ fun SettingsTab(
                 OutlinedTextField(value = widthText, onValueChange = { widthText = it.filter { c -> c.isDigit() }.take(4) }, label = { Text("Processing width (480-960)") }, modifier = Modifier.weight(1f), singleLine = true)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Camera guide ring and position hints", color = pal.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text("Camera guide ring (auto-fits the detected board)", color = pal.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 Switch(checked = s.showGuide, onCheckedChange = { s.showGuide = it; refresh() })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Automatic board detect and calibration (no centring needed)", color = pal.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Switch(checked = s.autoDetect, onCheckedChange = { s.autoDetect = it; app.coordinator.applyScannerSettings(); refresh() })
             }
             Text("Scanner sensitivity: ${"%.2f".format(java.util.Locale.US, sensitivity.toDouble())} (higher finds fainter darts, more noise risk)", color = pal.muted, fontSize = 11.sp)
             Slider(value = sensitivity, onValueChange = { sensitivity = (Math.round(it * 20f) / 20f) }, valueRange = 0.6f..1.4f)
@@ -241,7 +255,7 @@ fun SettingsTab(
                 OutlinedButton(onClick = onOpenHistory, modifier = Modifier.weight(1f)) { Text("Match history", fontSize = 12.sp) }
             }
             Spacer(Modifier.height(6.dp))
-            InfoRow("App version", "3.0.0")
+            InfoRow("App version", "3.1.0")
             InfoRow("Calibration", if (state.calibrated) "${state.calibrationName} (${(state.calibrationQuality * 100).roundToInt()} %)" else "Not calibrated")
             InfoRow("Lens distortion model", "Brown radial (k1, k2), manual")
             Text("Tip position decides the score. Low confidence darts always wait for manual confirmation.", color = pal.muted, fontSize = 10.sp)

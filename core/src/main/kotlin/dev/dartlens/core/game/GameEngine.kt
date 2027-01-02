@@ -14,7 +14,8 @@ enum class GameMode(val displayName: String, val description: String) {
     AROUND_THE_CLOCK("Around the Clock", "Hit 1 to 20 in order, bull last"),
     PRACTICE("Practice", "Target drills with hits and accuracy"),
     CHECKOUT_PRACTICE("Checkout Practice", "Check out 3-dart finishes"),
-    BOBS_27("Bob's 27", "Start on 27, hit each double, lose 27 for a blank visit");
+    BOBS_27("Bob's 27", "Start on 27, hit each double, lose 27 for a blank visit"),
+    SHANGHAI("Shanghai", "Hit singles, doubles and triples of 1 to 20; a Shanghai wins at once");
 
     val isX01: Boolean
         get() = this == X01_501 || this == X01_301 || this == X01_701 || this == X01_1001 || this == X01_CUSTOM
@@ -65,10 +66,19 @@ data class GameConfig(
     /** Around the Clock: full cycles. Doubles/Triples/Bullseye/Random: visits of 3 darts. Checkout practice: attempts. */
     val practiceRounds: Int = 5,
     val practiceSeed: Int = 1,
-    val bobIncludesBull: Boolean = true
+    val bobIncludesBull: Boolean = true,
+    /** Index of the bot player (X01 only) or -1 for a normal game. The bot must be the last player. */
+    val botPlayer: Int = -1,
+    /** Bot skill as a 3-dart average (20 to 130). Only used when [botPlayer] is set. */
+    val botAverage: Double = 0.0
 ) {
     init {
         require(playerNames.size in 1..4) { "A game needs 1 to 4 players" }
+        require(botPlayer == -1 || botPlayer == playerNames.lastIndex) { "The bot must be the last player" }
+        if (botPlayer >= 0) {
+            require(mode.isX01) { "A bot opponent is available in X01 games only" }
+            require(botAverage in 20.0..130.0) { "Bot average must be between 20 and 130" }
+        }
         require(countUpRounds in 1..50) { "Rounds must be between 1 and 50" }
         require(legsToWin in 1..9) { "Legs must be between 1 and 9" }
         require(setsToWin in 1..9) { "Sets must be between 1 and 9" }
@@ -283,6 +293,7 @@ object GameEngine {
             GameMode.PRACTICE -> practiceTargetFor(config, players[0])?.label
             GameMode.CHECKOUT_PRACTICE -> "Checkout ${CHECKOUT_SEQUENCE[0]}"
             GameMode.BOBS_27 -> "D1"
+            GameMode.SHANGHAI -> "Round 1 \u00b7 hit 1"
             else -> null
         }
         val firstScore = when (config.mode) {
@@ -311,7 +322,7 @@ object GameEngine {
     /** Apply one dart. Throws after the game is finished are rejected. */
     fun applyThrow(state: GameState, dart: DartThrow): Pair<GameState, ThrowOutcome> {
         if (state.finished) return state to ThrowOutcome(false, message = "The game is already finished")
-        return when (state.config.mode) {
+        val base = when (state.config.mode) {
             GameMode.X01_501, GameMode.X01_301, GameMode.X01_701, GameMode.X01_1001, GameMode.X01_CUSTOM -> applyX01(state, dart.segment)
             GameMode.CRICKET -> applyCricket(state, dart.segment)
             GameMode.COUNT_UP -> applyCountUp(state, dart.segment)
@@ -319,7 +330,57 @@ object GameEngine {
             GameMode.PRACTICE -> applyPractice(state, dart.segment)
             GameMode.CHECKOUT_PRACTICE -> applyCheckoutPractice(state, dart.segment)
             GameMode.BOBS_27 -> applyBobs27(state, dart.segment)
+            GameMode.SHANGHAI -> applyShanghai(state, dart.segment)
         }
+        if (state.config.mode.isX01 && state.config.botPlayer >= 0 && base.second.accepted) {
+            return playBotTurns(base.first, base.second)
+        }
+        return base
+    }
+
+    /**
+     * After a throw ends the human turn, the bot plays its visit(s) at once. The bot darts are
+     * generated from the game state only (deterministic), so replay and undo always rebuild the same game.
+     */
+    private fun playBotTurns(stateIn: GameState, humanOutcome: ThrowOutcome): Pair<GameState, ThrowOutcome> {
+        val cfg = stateIn.config
+        val botIndex = cfg.botPlayer
+        if (botIndex < 0 || stateIn.finished || stateIn.currentPlayer != botIndex) return stateIn to humanOutcome
+        val botName = stateIn.players[botIndex].name
+        val turnsBefore = stateIn.turns.size
+        var s = stateIn
+        var lastMessage: String? = null
+        var botCheckout = false
+        var botFinished = false
+        var botBust = false
+        var guard = 0
+        while (!s.finished && s.currentPlayer == botIndex && guard < 300) {
+            guard++
+            val seg = BotPlayer.nextDart(s)
+            val (ns, no) = applyX01(s, seg)
+            s = ns
+            if (no.bust) botBust = true
+            if (no.checkout) botCheckout = true
+            if (no.gameFinished) botFinished = true
+            if (no.message != null) lastMessage = no.message
+        }
+        val botTurns = s.turns.drop(turnsBefore).filter { it.playerIndex == botIndex }
+        val botScored = botTurns.filter { !it.bust }.sumOf { it.scored }
+        val summary = when {
+            s.finished && lastMessage != null -> lastMessage
+            s.lastEvent == "LEG" || s.lastEvent == "SET" -> lastMessage ?: "$botName wins the leg!"
+            botTurns.isNotEmpty() && botTurns.all { it.bust } -> "$botName busts"
+            else -> "$botName scores $botScored"
+        }
+        val combined = ThrowOutcome(
+            accepted = true,
+            bust = humanOutcome.bust,
+            checkout = humanOutcome.checkout || botCheckout,
+            gameFinished = humanOutcome.gameFinished || botFinished || s.finished,
+            turnEnded = true,
+            message = listOfNotNull(humanOutcome.message, summary).joinToString(" \u00b7 ").ifEmpty { null }
+        )
+        return s to combined
     }
 
     private fun nextPlayer(state: GameState, p: Int): Int = (p + 1) % state.players.size
@@ -750,6 +811,130 @@ object GameEngine {
         )
         return ns to ThrowOutcome(true, turnEnded = true, message = if (turnSum == 0) "${player.name} misses D$round or bull: -27 (now $newScore)" else "${player.name} scores $turnSum on ${if (round <= 20) "D$round" else "bull"} (now $newScore)")
     }
+
+    // ------------------------------------------------------------------ Shanghai
+
+    /** Shanghai: rounds 1..20, three darts at the round number. Single, double and triple of it in one visit wins at once. */
+    private fun applyShanghai(state: GameState, seg: Segment): Pair<GameState, ThrowOutcome> {
+        val p = state.currentPlayer
+        val player = state.players[p]
+        val round = state.turnNumber.coerceIn(1, 20)
+        val dartsInTurn = state.turnDart + 1
+        val newTurnDarts = state.turnDarts + seg
+        val dartsTotal = state.dartsThrownTotal + 1
+        val scored = if (!seg.isMiss && seg.number == round) seg.score else 0
+        val newScore = player.score + scored
+        val visit = newTurnDarts.filter { !it.isMiss && it.number == round }
+        val shanghai = visit.any { it.multiplier == 1 } && visit.any { it.multiplier == 2 } && visit.any { it.multiplier == 3 }
+        val players = state.players.toMutableList()
+        players[p] = player.copy(score = newScore, dartsThrown = player.dartsThrown + 1)
+
+        if (shanghai) {
+            val rec = TurnRecord(round, p, newTurnDarts, player.score, newScore, newScore - player.score, false, false, true, legNumber = state.legNumber)
+            val ns = state.copy(
+                players = players, turnDart = dartsInTurn, turnDarts = newTurnDarts, turns = state.turns + rec,
+                turnNumber = round + 1, winner = p, finished = true, dartsThrownTotal = dartsTotal,
+                lastEvent = "WIN", practiceTarget = null
+            )
+            return ns to ThrowOutcome(true, gameFinished = true, turnEnded = true, message = "${player.name} hits Shanghai on $round!")
+        }
+        if (dartsInTurn < 3) {
+            val ns = state.copy(players = players, turnDart = dartsInTurn, turnDarts = newTurnDarts, dartsThrownTotal = dartsTotal)
+            return ns to ThrowOutcome(true)
+        }
+        val rec = TurnRecord(round, p, newTurnDarts, player.score, newScore, newScore - player.score, false, false, false, legNumber = state.legNumber)
+        val next = nextPlayer(state, p)
+        val nextRound = if (next == 0) round + 1 else round
+        if (nextRound > 20) {
+            var best = 0
+            for (i in players.indices) if (players[i].score > players[best].score) best = i
+            val ns = state.copy(
+                players = players, turnDart = dartsInTurn, turnDarts = newTurnDarts, turns = state.turns + rec,
+                turnNumber = nextRound, winner = best, finished = true, dartsThrownTotal = dartsTotal,
+                lastEvent = "WIN", practiceTarget = null
+            )
+            return ns to ThrowOutcome(true, gameFinished = true, turnEnded = true, message = "${players[best].name} wins Shanghai with ${players[best].score}")
+        }
+        val ns = state.copy(
+            players = players, currentPlayer = next, turnDart = 0, turnStartScore = 0, turnDarts = emptyList(),
+            turns = state.turns + rec, turnNumber = nextRound, dartsThrownTotal = dartsTotal,
+            lastEvent = null, practiceTarget = "Round $nextRound \u00b7 hit $nextRound"
+        )
+        return ns to ThrowOutcome(true, turnEnded = true)
+    }
+}
+
+/** Deterministic bot opponent for X01. Its darts come from the game state, so replay and undo give the same result. */
+object BotPlayer {
+    /** One roll in [0, 1) derived from the bot seed and the current dart count. */
+    private fun roll(state: GameState): Double {
+        var x = state.config.practiceSeed.toLong() * -7046029254386353131L +
+            (state.dartsThrownTotal + 1).toLong() * -4417276706812531889L +
+            state.turnNumber.toLong() * 0x632BE59BD9B4E019L
+        x = x xor (x ushr 33)
+        x *= -49064778989728563L
+        x = x xor (x ushr 33)
+        x *= -4265267296055464877L
+        x = x xor (x ushr 33)
+        return ((x ushr 11).toDouble() / (1L shl 53).toDouble()).let { if (it < 0) it + 1.0 else it }
+    }
+
+    private fun missOf(aim: Segment): Segment = when {
+        aim.isBull -> Segment.MISS
+        aim.multiplier == 1 -> Segment.MISS
+        // A missed D1 must not leave 1: it stays on 2 for another attempt.
+        aim.isDouble && aim.number == 1 -> Segment.MISS
+        aim.number in 1..20 -> Segment.single(aim.number)
+        else -> Segment.MISS
+    }
+
+    /** Next dart for the bot in the current state. Only call when it is the bot's turn in an X01 game. */
+    fun nextDart(state: GameState): Segment {
+        val cfg = state.config
+        val player = state.players[cfg.botPlayer]
+        // The scoring and checkout model loses points to busts and missed doubles, so it aims a
+        // little above the label to land the measured 3-dart average near the chosen level.
+        val avg = cfg.botAverage * 1.19
+        val k = ((avg - 30.0) / 70.0).coerceIn(0.05, 1.0)
+        val rng = roll(state)
+
+        // One point left is a dead end in double-out and master-out: do not throw a bust.
+        if (player.score == 1 && cfg.outRule != FinishRule.ANY) return Segment.MISS
+
+        // Double-in: the bot must open on a double first.
+        if (cfg.doubleIn && !player.opened) {
+            val aim = Segment.double(20)
+            return if (rng < 0.10 + 0.35 * k) aim else missOf(aim)
+        }
+
+        // Checkout range: follow the real checkout route, one dart at a time.
+        val remaining = player.score
+        val dartsLeft = 3 - state.turnDart
+        if (remaining in 2..170 && dartsLeft >= 1) {
+            val route = CheckoutCalculator.suggest(remaining, dartsLeft, cfg.outRule)
+            if (route != null) {
+                val aim = route.darts.first()
+                val hitProb = when {
+                    aim.number == 25 && aim.multiplier >= 2 -> 0.10 + 0.40 * k
+                    aim.isDouble -> 0.15 + 0.45 * k
+                    aim.multiplier == 3 -> 0.15 + 0.55 * k
+                    else -> 0.40 + 0.50 * k
+                }
+                return if (rng < hitProb) aim else missOf(aim)
+            }
+        }
+
+        // Scoring: aim at triple 20 with accuracy set by the 3-dart average.
+        val perDart = avg / 3.0
+        val pTriple = ((perDart - 7.5) / 60.0).coerceIn(0.02, 0.70)
+        return when {
+            rng < pTriple -> Segment.triple(20)
+            rng < pTriple + 0.30 -> Segment.single(20)
+            rng < pTriple + 0.36 -> Segment.single(5)
+            rng < pTriple + 0.42 -> Segment.single(1)
+            else -> Segment.MISS
+        }
+    }
 }
 
 /** 3-dart checkout routes for X01. Searches over real segments; prefer high first darts. */
@@ -767,6 +952,90 @@ object CheckoutCalculator {
 
     fun suggest(score: Int, dartsLeft: Int = 3, doubleOut: Boolean = true): Route? =
         suggest(score, dartsLeft, if (doubleOut) FinishRule.DOUBLE else FinishRule.ANY)
+
+    private val routeSetupDarts: List<Segment> = buildList {
+        for (n in 20 downTo 1) add(Segment.triple(n))
+        for (n in 20 downTo 1) add(Segment.single(n))
+        add(Segment.OUTER_BULL)
+    }
+
+    private fun finishDarts(rule: FinishRule): List<Segment> = buildList {
+        add(Segment.INNER_BULL)
+        when (rule) {
+            FinishRule.DOUBLE -> for (n in 20 downTo 1) add(Segment.double(n))
+            FinishRule.MASTER -> {
+                for (n in 20 downTo 1) add(Segment.double(n))
+                for (n in 20 downTo 1) add(Segment.triple(n))
+            }
+            FinishRule.ANY -> {
+                for (n in 20 downTo 1) add(Segment.double(n))
+                for (n in 20 downTo 1) add(Segment.triple(n))
+                for (n in 20 downTo 1) add(Segment.single(n))
+                add(Segment.OUTER_BULL)
+            }
+        }
+    }
+
+    /** Up to [limit] checkout routes from [score] with [dartsLeft] darts, honouring [rule]. */
+    fun suggestRoutes(score: Int, dartsLeft: Int = 3, rule: FinishRule = FinishRule.DOUBLE, favouriteDouble: Int = 0, limit: Int = 3): List<Route> {
+        if (score <= 0 || dartsLeft <= 0 || limit <= 0) return emptyList()
+        val maxDarts = minOf(dartsLeft, 3)
+        val allFinishes = finishDarts(rule)
+        val favourite = when {
+            favouriteDouble in 1..20 -> Segment.double(favouriteDouble)
+            favouriteDouble == 25 -> Segment.INNER_BULL
+            else -> null
+        }
+        val out = ArrayList<List<Segment>>()
+        fun search(finishes: List<Segment>, cap: Int) {
+            val memo = HashMap<Long, Boolean>()
+            fun can(rem: Int, darts: Int): Boolean {
+                if (rem <= 0 || darts <= 0) return false
+                val key = rem.toLong() * 8 + darts
+                memo[key]?.let { return it }
+                var ok = finishes.any { it.score == rem }
+                if (!ok && darts > 1) {
+                    for (s in routeSetupDarts) {
+                        if (s.score >= rem) continue
+                        if (can(rem - s.score, darts - 1)) { ok = true; break }
+                    }
+                }
+                memo[key] = ok
+                return ok
+            }
+            fun collect(rem: Int, darts: Int, path: List<Segment>) {
+                if (out.size >= cap) return
+                for (f in finishes) {
+                    if (out.size >= cap) return
+                    if (f.score == rem) {
+                        val route = path + f
+                        if (out.none { it == route }) out.add(route)
+                    }
+                }
+                if (out.size >= cap || darts == 1) return
+                for (s in routeSetupDarts) {
+                    if (s.score >= rem) continue
+                    val next = rem - s.score
+                    if (rule != FinishRule.ANY && next == 1) continue
+                    if (!can(next, darts - 1)) continue
+                    collect(next, darts - 1, path + s)
+                    if (out.size >= cap) return
+                }
+            }
+            if (can(score, maxDarts)) collect(score, maxDarts, emptyList())
+        }
+        if (favourite != null) search(listOf(favourite), limit)
+        if (out.size < limit) search(allFinishes, limit)
+        return out.map { Route(it) }
+    }
+
+    /** Best route (with the favourite double where possible) for every score from 2 to 170. */
+    fun table(rule: FinishRule = FinishRule.DOUBLE, favouriteDouble: Int = 0): List<Pair<Int, Route>> =
+        tableCache.getOrPut("${rule.name}:$favouriteDouble") {
+            (2..170).mapNotNull { score -> suggestRoutes(score, 3, rule, favouriteDouble, 1).firstOrNull()?.let { score to it } }
+        }
+
+    private val tableCache = java.util.concurrent.ConcurrentHashMap<String, List<Pair<Int, Route>>>()
 
     fun suggest(score: Int, dartsLeft: Int, rule: FinishRule): Route? {
         if (score <= 0 || dartsLeft <= 0) return null

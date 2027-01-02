@@ -113,6 +113,12 @@ private fun CareerCard(c: CareerStats) {
             Metric("Darts thrown", c.dartsThrown.toString(), Modifier.weight(1f))
         }
         Text("${c.checkouts}/${c.checkoutAttempts} checkouts · ${c.doubleHits}/${c.doubleAttempts} doubles · ${c.practiceHits}/${c.practiceAttempts} practice hits (${f1(c.practiceAccuracy)} %) · ${c.bulls} bulls", color = pal.muted, fontSize = 11.sp)
+        if (c.doubleTargets.isNotEmpty()) {
+            val ranked = c.doubleTargets.sortedByDescending { it.percent }
+            val enough = ranked.filter { it.attempts >= 2 }.ifEmpty { ranked }
+            Text("Best doubles: " + enough.take(3).joinToString(" · ") { "${it.label} ${f0(it.percent)} % (${it.hits}/${it.attempts})" }, color = pal.muted, fontSize = 11.sp)
+            if (enough.size > 1) Text("Worst doubles: " + enough.takeLast(3).reversed().joinToString(" · ") { "${it.label} ${f0(it.percent)} % (${it.hits}/${it.attempts})" }, color = pal.muted, fontSize = 11.sp)
+        }
         if (c.distribution.any { it > 0 }) {
             Spacer(Modifier.height(6.dp))
             Text("Scoring distribution (per visit)", color = pal.muted, fontSize = 11.sp)

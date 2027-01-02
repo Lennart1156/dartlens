@@ -309,6 +309,8 @@ fun QuickStartCard(app: DartLensApp, onStarted: (String) -> Unit) {
     var target by remember { mutableStateOf("D20") }
     var practiceRounds by remember { mutableStateOf("5") }
     var bobBull by remember { mutableStateOf(true) }
+    var botOn by remember { mutableStateOf(false) }
+    var botAvg by remember { mutableStateOf(60) }
 
     PanelCard {
         CardTitle("Quick Start Match", trailing = { StatusChip("New game", accent) })
@@ -335,6 +337,19 @@ fun QuickStartCard(app: DartLensApp, onStarted: (String) -> Unit) {
                 Switch(checked = doubleIn, onCheckedChange = { doubleIn = it })
                 OutlinedTextField(value = legs, onValueChange = { legs = it.filter { c -> c.isDigit() }.take(1) }, label = { Text("Legs") }, modifier = Modifier.weight(1f), singleLine = true)
                 OutlinedTextField(value = sets, onValueChange = { sets = it.filter { c -> c.isDigit() }.take(1) }, label = { Text("Sets") }, modifier = Modifier.weight(1f), singleLine = true)
+            }
+        }
+        if (mode.isX01) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Play against a bot (DartBot)", color = pal.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Switch(checked = botOn, onCheckedChange = { botOn = it })
+            }
+            if (botOn) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(40, 50, 60, 70, 80, 90, 100).forEach { a ->
+                        FilterChip(selected = botAvg == a, onClick = { botAvg = a }, label = { Text("Bot $a avg", fontSize = 11.sp) })
+                    }
+                }
             }
         }
         if (mode == GameMode.COUNT_UP) {
@@ -368,7 +383,9 @@ fun QuickStartCard(app: DartLensApp, onStarted: (String) -> Unit) {
         Spacer(Modifier.height(8.dp))
         Button(
             onClick = {
-                val names = players.split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("Player 1") }.take(4)
+                val baseNames = players.split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("Player 1") }.take(4)
+                val withBot = mode.isX01 && botOn && baseNames.size < 4
+                val names = if (withBot) baseNames + "DartBot $botAvg" else baseNames
                 val msg = try {
                     val cfg = GameConfig(
                         mode = mode, playerNames = names, doubleOut = if (mode.isX01) doubleOut else true,
@@ -377,7 +394,8 @@ fun QuickStartCard(app: DartLensApp, onStarted: (String) -> Unit) {
                         doubleIn = mode.isX01 && doubleIn, masterOut = mode.isX01 && masterOut,
                         legsToWin = legs.toIntOrNull()?.coerceIn(1, 9) ?: 1, setsToWin = sets.toIntOrNull()?.coerceIn(1, 9) ?: 1,
                         practiceDrill = drill, practiceTarget = target, practiceRounds = practiceRounds.toIntOrNull()?.coerceIn(1, 50) ?: 5,
-                        practiceSeed = (System.currentTimeMillis() % 100000).toInt(), bobIncludesBull = bobBull
+                        practiceSeed = (System.currentTimeMillis() % 100000).toInt(), bobIncludesBull = bobBull,
+                        botPlayer = if (withBot) names.lastIndex else -1, botAverage = if (withBot) botAvg.toDouble() else 0.0
                     )
                     app.coordinator.newGame(cfg)
                 } catch (e: Exception) {

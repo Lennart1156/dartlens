@@ -116,6 +116,11 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
         /** True for a dart that is tracked inside a merged silhouette (see split tracking). */
         var splitMember: Boolean = false,
         var visible: Boolean = true,
+        /** Smoothed tip velocity in pixels per frame, used to predict the next position. */
+        var vx: Double = 0.0,
+        var vy: Double = 0.0,
+        /** Number of frames this track has been matched to a visible silhouette. */
+        var updates: Int = 0,
         var observation: DartObservation
     )
 
@@ -453,9 +458,16 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
             val dominantComp = compByLabel[dominant]
             val matched = fgFrac >= 0.25 && dominantComp != null && dominantComp.area <= maxArea * 3
             if (matched) {
+                // missingFrames is reset only where the track is actually updated below, so a
+                // dart that stays inside a merged silhouette without its own tip still counts up.
                 owners.getOrPut(dominant) { ArrayList() }.add(tr)
-                tr.missingFrames = 0
             } else {
+                val alt = findAlternateOwner(tr, comps, owners, labels, cur, bgArr, invHomography)
+                if (alt != null) {
+                    // The silhouette changed (blur, flicker, shadow) but a compatible dart is still
+                    // at the predicted position: keep the same track instead of dropping it.
+                    owners.getOrPut(alt.label) { ArrayList() }.add(tr)
+                } else {
                 // Hidden behind another dart or a large moving object? Do not count it as removed then.
                 val covering = comps.any { c ->
                     c.area >= minArea && bboxOverlapFraction(tr.bboxL, tr.bboxT, tr.bboxR, tr.bboxB, c.minX, c.minY, c.maxX, c.maxY) > 0.45
@@ -464,19 +476,7 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
                 // foreground actually covers the tip. If the spot around the tip is background the
                 // dart was pulled out and the overlapping pixels belong to other darts.
                 var tipCovered = false
-                if (covering) {
-                    val rad = maxOf(2, (3.0 * scale).toInt())
-                    val cx0 = tr.tipX.toInt(); val cy0 = tr.tipY.toInt()
-                    var fg = 0; var tot = 0
-                    for (yy in cy0 - rad..cy0 + rad) for (xx in cx0 - rad..cx0 + rad) {
-                        if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue
-                        val ddx = xx + 0.5 - tr.tipX; val ddy = yy + 0.5 - tr.tipY
-                        if (ddx * ddx + ddy * ddy > rad * rad) continue
-                        tot++
-                        if (labels[yy * width + xx] > 0) fg++
-                    }
-                    tipCovered = tot > 0 && fg >= tot * 0.25
-                }
+                if (covering) tipCovered = foregroundFractionAt(labels, tr.tipX, tr.tipY) >= 0.25
                 if (covering && tipCovered) {
                     tr.occluded = true
                     tr.visible = false
@@ -499,6 +499,7 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
                         tr.observation = tr.observation.copy(visible = false)
                     }
                 }
+                }
             }
         }
         recentRemovals.removeAll { frameIndex - it.frame > 10 }
@@ -515,27 +516,51 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
             val grown = ownerList.size == 1 && comp.area > ownerList[0].baseArea * 1.20 + 25
             if (!moved && !sceneStale && (merged || grown) && comp.area >= minArea * 2 && comp.area <= maxArea * 3) {
                 val tips = findRadialTips(comp, labels, cur, bgArr)
+                if (debugLog) println("DBG_TRACK_SPLIT f=$frameIndex comp=${comp.label} owners=${ownerList.map { it.id }} tips=${tips.size}::${tips.map { "%.1f,%.1f".format(it.tipX, it.tipY) }}")
                 if (tips.size >= 2) {
                     val used = BooleanArray(tips.size)
+                    val removedFromSplit = ArrayList<Track>()
                     for (tr in ownerList) {
                         tr.lastSeenMs = timestampMs
-                        tr.missingFrames = 0
                         var best = -1
                         var bestD = Double.MAX_VALUE
+                        val predX = tr.tipX + tr.vx.coerceIn(-3.0 * scale, 3.0 * scale)
+                        val predY = tr.tipY + tr.vy.coerceIn(-3.0 * scale, 3.0 * scale)
                         for (i in tips.indices) {
                             if (used[i]) continue
-                            val d = hypot(tips[i].tipX - tr.tipX, tips[i].tipY - tr.tipY)
+                            val d = hypot(tips[i].tipX - predX, tips[i].tipY - predY)
                             if (d < bestD) { bestD = d; best = i }
                         }
+                        if (debugLog) println("DBG_TRACK_SPLIT f=$frameIndex id=${tr.id} best=$best bestD=${"%.1f".format(bestD)} fg=${"%.2f".format(foregroundFractionAt(labels, tr.tipX, tr.tipY))} tip=(${"%.1f".format(tr.tipX)},${"%.1f".format(tr.tipY)})")
                         if (best >= 0 && bestD <= 14.0 * scale) {
                             used[best] = true
+                            tr.missingFrames = 0
                             updateTrackFromSplit(tr, tips[best], comp, labels, invHomography, timestampMs, smooth = true)
+                        } else if (foregroundFractionAt(labels, tr.tipX, tr.tipY) < 0.08) {
+                            // The merged silhouette has no tip for this dart any more and the board
+                            // at its old tip is empty: the dart was pulled out of the cluster. A
+                            // dart that is only hidden inside the cluster still has foreground on
+                            // its tip (around 0.15 of the tip disc in synthetic tests).
+                            tr.occluded = false
+                            tr.missingFrames++
+                            if (tr.missingFrames >= config.removeFrames) {
+                                val info = RemovalInfo(tr.id, frameIndex, tr.bboxL, tr.bboxT, tr.bboxR, tr.bboxB, hidden = false)
+                                removedThisFrame.add(info)
+                                recentRemovals.add(info)
+                                events.add(ScanEvent.DartRemoved(tr.id, timestampMs))
+                                removedFromSplit.add(tr)
+                            } else {
+                                tr.visible = false
+                                tr.observation = tr.observation.copy(visible = false, lastSeenMs = timestampMs)
+                            }
                         } else {
+                            tr.missingFrames = 0
                             tr.occluded = true
                             tr.visible = true
                             tr.observation = withOcclusion(tr.observation.copy(lastSeenMs = timestampMs), 0.80)
                         }
                     }
+                    if (removedFromSplit.isNotEmpty()) tracks.removeAll(removedFromSplit.toSet())
                     for (i in tips.indices) {
                         if (used[i]) continue
                         val t = tips[i]
@@ -589,8 +614,26 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
                     revealed.add(comp to tip)
                     continue
                 }
-                val newTipX = 0.35 * tip.tipX + 0.65 * tr.tipX
-                val newTipY = 0.35 * tip.tipY + 0.65 * tr.tipY
+                val prevTipX = tr.tipX
+                val prevTipY = tr.tipY
+                // Adaptive smoothing: a new dart settles quickly on its tip, then the weight of a
+                // single frame drops so sensor noise and mask flicker do not move a resting dart.
+                val w = if (tr.updates < 2) 0.60 else 0.18 + 0.10 * ramp(tip.margin, 0.0, 0.45)
+                var newTipX = w * tip.tipX + (1.0 - w) * prevTipX
+                var newTipY = w * tip.tipY + (1.0 - w) * prevTipY
+                val jumpX = newTipX - prevTipX
+                val jumpY = newTipY - prevTipY
+                val jump = hypot(jumpX, jumpY)
+                val maxJump = 5.0 * scale
+                if (jump > maxJump) {
+                    val f = maxJump / jump
+                    newTipX = prevTipX + jumpX * f
+                    newTipY = prevTipY + jumpY * f
+                }
+                val maxV = 2.5 * scale
+                tr.vx = 0.5 * tr.vx + 0.5 * ((newTipX - prevTipX).coerceIn(-maxV, maxV))
+                tr.vy = 0.5 * tr.vy + 0.5 * ((newTipY - prevTipY).coerceIn(-maxV, maxV))
+                tr.updates++
                 tr.tipX = newTipX
                 tr.tipY = newTipY
                 tr.flightX = tip.flightX
@@ -729,10 +772,12 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
             candidates.remove(cand)
             val est = cand.estimate
             // A second candidate next to a dart that is already on the board is a fragment of that
-            // dart (the silhouette changed shape when a shaft or flight became visible), not a new dart.
+            // dart (the silhouette changed shape when a shaft or flight became visible), not a new
+            // dart. A soft shadow notch is caught by the corridor test; a real dart in a nearby bed
+            // has its own tip beside that corridor and its silhouette is not mostly inside the old box.
             if (!cand.recovered && tracks.any {
-                    hypot(it.tipX - est.tipX, it.tipY - est.tipY) < 14.0 * scale ||
-                        bboxOverlapFraction(it.bboxL, it.bboxT, it.bboxR, it.bboxB, comp.minX, comp.minY, comp.maxX, comp.maxY) > 0.25
+                    insideCorridor(it.tipX, it.tipY, est.tipX, est.tipY) ||
+                        bboxOverlapFraction(comp.minX, comp.minY, comp.maxX, comp.maxY, it.bboxL, it.bboxT, it.bboxR, it.bboxB) > 0.55
                 }) continue
             val id = nextDartId++
             val pixels = extractPixels(comp, labels, mask)
@@ -1721,6 +1766,9 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
         val tx = if (smooth) 0.45 * tip.tipX + 0.55 * tr.tipX else tip.tipX
         val ty = if (smooth) 0.45 * tip.tipY + 0.55 * tr.tipY else tip.tipY
         val est = makeSplitEstimate(comp, tx, ty, comp.length * 0.85, inv) ?: return
+        tr.vx = 0.5 * tr.vx + 0.5 * (tx - tr.tipX).coerceIn(-2.5 * scale, 2.5 * scale)
+        tr.vy = 0.5 * tr.vy + 0.5 * (ty - tr.tipY).coerceIn(-2.5 * scale, 2.5 * scale)
+        tr.updates++
         tr.tipX = tx
         tr.tipY = ty
         tr.flightX = est.flightX
@@ -1796,6 +1844,51 @@ class DartDetector(config: ScanConfig = ScanConfig()) {
             bboxLeft = comp.minX, bboxTop = comp.minY, bboxRight = comp.maxX, bboxBottom = comp.maxY,
             areaPx = comp.area, lengthPx = comp.length, aspect = comp.aspect, frameWidth = width, frameHeight = height
         )
+    }
+
+    /**
+     * Second chance for a track whose stored pixels no longer overlap the foreground: if a single
+     * free component near its predicted tip has a compatible size and yields a tip close to the
+     * old one, the dart is still the same. Returns null when nothing fits.
+     */
+    private fun findAlternateOwner(
+        tr: Track, comps: List<Comp>, owners: HashMap<Int, ArrayList<Track>>, labels: IntArray,
+        cur: FloatArray, bgArr: FloatArray, inv: Homography?
+    ): Comp? {
+        val maxV = 3.0 * scale
+        val px = tr.tipX + tr.vx.coerceIn(-maxV, maxV)
+        val py = tr.tipY + tr.vy.coerceIn(-maxV, maxV)
+        var best: Comp? = null
+        var bestDist = Double.MAX_VALUE
+        for (c in comps) {
+            if (owners.containsKey(c.label)) continue
+            if (c.area < minArea || c.area > maxArea * 1.5) continue
+            if (tr.baseArea > 0 && (c.area < tr.baseArea * 0.35 - 10 || c.area > tr.baseArea * 2.2 + 40)) continue
+            if (c.aspect < config.minAspect * 0.8) continue
+            val bboxOverlap = bboxOverlapFraction(tr.bboxL, tr.bboxT, tr.bboxR, tr.bboxB, c.minX, c.minY, c.maxX, c.maxY)
+            val nearPredicted = pointNearBox(px, py, c.minX, c.minY, c.maxX, c.maxY, (4.0 * scale).toInt() + 2)
+            if (bboxOverlap < 0.30 && !nearPredicted) continue
+            val est = analyzeComp(c, labels, cur, bgArr, inv) ?: continue
+            val dTip = hypot(est.tipX - px, est.tipY - py)
+            if (dTip > maxOf(7.0 * scale, 0.35 * c.length)) continue
+            if (dTip < bestDist) { bestDist = dTip; best = c }
+        }
+        return best
+    }
+
+    /** Fraction of foreground pixels in a small disc around ([x], [y]). */
+    private fun foregroundFractionAt(labels: IntArray, x: Double, y: Double): Double {
+        val rad = maxOf(2, (3.0 * scale).toInt())
+        val cx0 = x.toInt(); val cy0 = y.toInt()
+        var fg = 0; var tot = 0
+        for (yy in cy0 - rad..cy0 + rad) for (xx in cx0 - rad..cx0 + rad) {
+            if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue
+            val ddx = xx + 0.5 - x; val ddy = yy + 0.5 - y
+            if (ddx * ddx + ddy * ddy > rad * rad) continue
+            tot++
+            if (labels[yy * width + xx] > 0) fg++
+        }
+        return if (tot > 0) fg.toDouble() / tot else 0.0
     }
 
     private fun withOcclusion(obs: DartObservation, factor: Double): DartObservation {

@@ -14,10 +14,12 @@ import dev.dartlens.app.data.ThrowEntity
 import dev.dartlens.app.data.GameConfigs
 import dev.dartlens.app.SoundCue
 import dev.dartlens.app.SoundEffects
+import dev.dartlens.core.calibration.AutoBoardAcquisition
 import dev.dartlens.core.calibration.BoardAutoDetector
 import dev.dartlens.core.calibration.BoardFraming
 import dev.dartlens.core.calibration.CalibrationQuality
 import dev.dartlens.core.calibration.CameraCalibration
+import dev.dartlens.core.game.DartCaller
 import dev.dartlens.core.game.DartThrow
 import dev.dartlens.core.game.GameConfig
 import dev.dartlens.core.game.GameEngine
@@ -102,6 +104,13 @@ data class ScanUiState(
     val guideMessage: String = "Camera is off",
     val guideCenterX: Double = 0.5,
     val guideCenterY: Double = 0.5,
+    /** Auto-fitted guide ring around the detected board (fractions of frame width / height). */
+    val guideRadiusX: Double = 0.0,
+    val guideRadiusY: Double = 0.0,
+    val guideFitted: Boolean = false,
+    /** True when the board is found and calibrated automatically without a button press. */
+    val autoDetect: Boolean = true,
+    val autoDetecting: Boolean = false,
     val calCandidate: CalibrationCandidate? = null,
     val activeDarts: List<DartView> = emptyList(),
     val pending: List<DartView> = emptyList(),
@@ -169,7 +178,24 @@ class ScanCoordinator(private val app: DartLensApp) {
 
     private var calibration: CameraCalibration? = null
     @Volatile private var pendingCalibration: CameraCalibration? = null
+    /** Automatic board acquisition: finds and fits the board anywhere in the frame. */
+    private val autoAcquisition = AutoBoardAcquisition()
+    @Volatile private var autoDetectBusy = false
+    @Volatile private var autoDetectPending: AutoDetectResult? = null
+    private var autoDetectNextMs = 0L
+    private var lastAutoProfileId = 0L
+    private var autoCandidateActive = false
+    private var movedSinceMs = 0L
     private var guideFrameCounter = 0L
+
+    private class AutoDetectResult(val result: BoardAutoDetector.Result?, val atMs: Long)
+
+    companion object {
+        /** Time between two automatic board detection attempts. */
+        private const val AUTO_DETECT_INTERVAL_MS = 900L
+        /** How long the camera must stay moved before the board is searched again automatically. */
+        private const val AUTO_REACQUIRE_DELAY_MS = 1200L
+    }
     private val inGameDartIds = HashSet<Long>()
     private val decidedPending = HashSet<Long>()
     @Volatile private var lastGray: GrayImage? = null
@@ -203,7 +229,8 @@ class ScanCoordinator(private val app: DartLensApp) {
     fun applyScannerSettings() {
         val cur = session.config
         session.config = app.settings.scannerConfig(cur.confirmFrames)
-        log("scanner config updated: width=${session.config.processingWidth} accept=${session.config.acceptConfidence} guard=${session.config.boundaryGuardMm}mm sensitivity=${app.settings.scannerSensitivity}")
+        _state.value = _state.value.copy(autoDetect = app.settings.autoDetect)
+        log("scanner config updated: width=${session.config.processingWidth} accept=${session.config.acceptConfidence} guard=${session.config.boundaryGuardMm}mm sensitivity=${app.settings.scannerSensitivity} autoDetect=${app.settings.autoDetect}")
     }
 
     // ------------------------------------------------------------------ calibration
@@ -238,19 +265,25 @@ class ScanCoordinator(private val app: DartLensApp) {
         val guide = if (!cur.scanning) BoardFraming.cameraOff()
             else if (cur.frameWidth > 0 && cur.frameHeight > 0) BoardFraming.forCalibration(cal, cur.frameWidth, cur.frameHeight, cameraMoved = false)
             else BoardFraming.starting()
+        autoAcquisition.reset()
+        autoCandidateActive = false
+        movedSinceMs = 0L
+        autoDetectPending = null
         _state.value = cur.copy(
             calibrated = true, calibrationName = name, calibrationQuality = cal.quality,
             calibrationAuto = cal.autoDetected, calibrationReport = report.describe(),
             distortionK1 = cal.distortionK1, distortionK2 = cal.distortionK2,
-            cameraMoved = false, cameraCorrelation = 1.0, calCandidate = null,
+            cameraMoved = false, cameraCorrelation = 1.0, calCandidate = null, autoDetecting = false,
             guideOk = guide.ok, guideCode = guide.code, guideMessage = guide.message,
-            guideCenterX = guide.centerX, guideCenterY = guide.centerY
+            guideCenterX = guide.centerX, guideCenterY = guide.centerY,
+            guideRadiusX = guide.radiusX, guideRadiusY = guide.radiusY, guideFitted = guide.fitted
         )
     }
 
     private fun ScanUiState.withGuide(g: BoardFraming.Guide): ScanUiState = copy(
         guideOk = g.ok, guideCode = g.code, guideMessage = g.message,
-        guideCenterX = g.centerX, guideCenterY = g.centerY
+        guideCenterX = g.centerX, guideCenterY = g.centerY,
+        guideRadiusX = g.radiusX, guideRadiusY = g.radiusY, guideFitted = g.fitted
     )
 
     /**
@@ -263,9 +296,12 @@ class ScanCoordinator(private val app: DartLensApp) {
         val rgb = lastRgb
         val frame = ScanFrame(gray, rgb, System.currentTimeMillis(), "camera")
         val result = BoardAutoDetector.detect(frame)
+        autoAcquisition.reset()
+        autoCandidateActive = false
+        autoDetectNextMs = System.currentTimeMillis() + AUTO_DETECT_INTERVAL_MS
         if (result == null) {
             pendingCalibration = null
-            _state.value = _state.value.copy(calCandidate = null)
+            _state.value = _state.value.copy(calCandidate = null, autoDetecting = false)
             return "Board not found. Point the camera at the whole board and try again, or calibrate manually."
         }
         val cal = result.calibration
@@ -284,7 +320,7 @@ class ScanCoordinator(private val app: DartLensApp) {
             outline = ringPolygon(prepared, BoardDimensions.DOUBLE_OUTER_RADIUS),
             boardOutline = ringPolygon(prepared, BoardDimensions.BOARD_RADIUS)
         )
-        _state.value = _state.value.copy(calCandidate = candidate, distortionK1 = cal.distortionK1, distortionK2 = cal.distortionK2)
+        _state.value = _state.value.copy(calCandidate = candidate, distortionK1 = cal.distortionK1, distortionK2 = cal.distortionK2, autoDetecting = false)
         log("auto calibration detected: quality=$q acceptable=$acceptable")
         return if (acceptable) "Board detected: quality $q %. Check the outline and confirm the board."
         else "Board found, but confidence is too low ($q %). Adjust the camera and try again, or calibrate manually."
@@ -313,7 +349,10 @@ class ScanCoordinator(private val app: DartLensApp) {
     /** Discard the detected board without changing the active calibration. */
     fun discardAutoCalibration(): String {
         pendingCalibration = null
-        _state.value = _state.value.copy(calCandidate = null)
+        autoCandidateActive = false
+        autoAcquisition.reset()
+        autoDetectNextMs = System.currentTimeMillis() + 400L
+        _state.value = _state.value.copy(calCandidate = null, autoDetecting = app.settings.autoDetect && !_state.value.calibrated)
         return "Detected board discarded. Adjust the camera and scan again."
     }
 
@@ -368,6 +407,8 @@ class ScanCoordinator(private val app: DartLensApp) {
         val ck2 = k2.coerceIn(-0.4, 0.4)
         val pending = pendingCalibration
         if (pending != null) {
+            // The user is adjusting this candidate by hand: do not let an automatic detection replace it.
+            autoCandidateActive = false
             val updated = pending.copy(distortionK1 = ck1, distortionK2 = ck2)
             val report = updated.geometryReport()
             val quality = report.score
@@ -425,8 +466,13 @@ class ScanCoordinator(private val app: DartLensApp) {
                 calibration = null
                 pendingCalibration = null
                 session.setCalibration(null)
-                _state.value = _state.value.copy(calibrated = false, calibrationName = "", calibrationQuality = 0.0, distortionK1 = 0.0, distortionK2 = 0.0, activeDarts = emptyList(), pending = emptyList(), calCandidate = null)
-                    .withGuide(if (_state.value.scanning) BoardFraming.Guide(false, "uncalibrated", "Not calibrated. Run Auto-calibrate.") else BoardFraming.cameraOff())
+                autoAcquisition.reset()
+                autoDetectPending = null
+                autoDetectNextMs = 0L
+                autoCandidateActive = false
+                if (lastAutoProfileId == id) lastAutoProfileId = 0L
+                _state.value = _state.value.copy(calibrated = false, calibrationName = "", calibrationQuality = 0.0, distortionK1 = 0.0, distortionK2 = 0.0, activeDarts = emptyList(), pending = emptyList(), calCandidate = null, autoDetecting = app.settings.autoDetect && _state.value.scanning)
+                    .withGuide(if (_state.value.scanning) BoardFraming.Guide(false, "uncalibrated", "Not calibrated. Searching for the board.") else BoardFraming.cameraOff())
             }
         }
     }
@@ -447,11 +493,106 @@ class ScanCoordinator(private val app: DartLensApp) {
     fun setScanning(on: Boolean) {
         if (on) {
             guideFrameCounter = 0
-            _state.value = _state.value.copy(scanning = true)
+            autoDetectPending = null
+            autoDetectNextMs = 0L
+            autoAcquisition.reset()
+            autoCandidateActive = false
+            _state.value = _state.value.copy(
+                scanning = true, autoDetect = app.settings.autoDetect,
+                autoDetecting = app.settings.autoDetect && calibration == null
+            )
         } else {
             pendingCalibration = null
-            _state.value = _state.value.copy(scanning = false, calCandidate = null).withGuide(BoardFraming.cameraOff())
+            autoDetectPending = null
+            autoDetectBusy = false
+            autoAcquisition.reset()
+            autoCandidateActive = false
+            movedSinceMs = 0L
+            _state.value = _state.value.copy(scanning = false, calCandidate = null, autoDetecting = false).withGuide(BoardFraming.cameraOff())
         }
+    }
+
+    /**
+     * Start one board detection on a background thread when the board is not calibrated yet, or
+     * when the camera has stayed in a new position long enough to find the board again. The
+     * board may be anywhere in the frame; centring is not required.
+     */
+    private fun maybeStartAutoDetect(g: GrayImage, c: RgbImage?, nowMs: Long, cameraMovedNow: Boolean) {
+        if (!app.settings.autoDetect) return
+        val st = _state.value
+        if (!st.scanning) return
+        if (!(calibration == null || cameraMovedNow)) return
+        // A board found with the manual Auto-calibrate button waits for the user; never override it.
+        if (pendingCalibration != null && !autoCandidateActive) return
+        if (autoDetectBusy || nowMs < autoDetectNextMs) return
+        startAutoDetect(g, c, nowMs)
+    }
+
+    private fun startAutoDetect(g: GrayImage, c: RgbImage?, nowMs: Long) {
+        autoDetectBusy = true
+        autoDetectNextMs = nowMs + AUTO_DETECT_INTERVAL_MS
+        if (!_state.value.autoDetecting) _state.value = _state.value.copy(autoDetecting = true)
+        val gray = g
+        val rgb = c
+        scope.launch {
+            val res = try {
+                BoardAutoDetector.detect(ScanFrame(gray, rgb, nowMs, "camera"))
+            } catch (e: Exception) {
+                log("auto board detect failed: ${e.message}")
+                null
+            }
+            autoDetectPending = AutoDetectResult(res, System.currentTimeMillis())
+            autoDetectBusy = false
+        }
+    }
+
+    /**
+     * Apply a finished automatic detection on the camera thread. Two consistent good detections
+     * are needed before the board becomes the active calibration; in between, the detected board
+     * is shown as a candidate so the user can confirm it at once.
+     */
+    private fun handleAutoDetection(p: AutoDetectResult) {
+        val st = _state.value
+        if (!st.scanning) return
+        val reacquire = calibration != null
+        if (reacquire && !st.cameraMoved) { autoAcquisition.reset(); return }
+        val res = p.result ?: return
+        val outcome = autoAcquisition.offer(res, p.atMs)
+        val q = (outcome.quality * 100).roundToInt()
+        if (outcome.apply) {
+            val name = "Auto board"
+            val prepared = res.calibration.copy(id = lastAutoProfileId, name = name, createdAtMs = p.atMs, autoDetected = true)
+            val saved = saveCalibration(prepared, name, auto = true)
+            lastAutoProfileId = saved.id
+            applyCalibration(saved, name)
+            _state.value = _state.value.copy(
+                lastEvent = if (reacquire) "Board found again after the camera moved and fitted automatically (quality $q %). Tracking resumes."
+                else "Board found automatically and fitted (quality $q %). Tracking starts."
+            )
+            log("auto board acquired: quality=$q reacquire=$reacquire profileId=${saved.id} center=${"%.2f".format(java.util.Locale.US, res.points.center.x)},${"%.2f".format(java.util.Locale.US, res.points.center.y)}")
+            return
+        }
+        if (!outcome.usable) return
+        // Usable but not yet confirmed by a second detection: show the board as a candidate.
+        val prepared = res.calibration.copy(name = "Auto board", createdAtMs = p.atMs, autoDetected = true)
+        pendingCalibration = prepared
+        autoCandidateActive = true
+        val candidate = CalibrationCandidate(
+            quality = outcome.quality,
+            acceptable = true,
+            notes = res.notes.filter { it.isNotBlank() },
+            reason = "",
+            center = res.points.center.let { it.x to it.y },
+            top20 = res.points.top20.let { it.x to it.y },
+            outline = ringPolygon(prepared, BoardDimensions.DOUBLE_OUTER_RADIUS),
+            boardOutline = ringPolygon(prepared, BoardDimensions.BOARD_RADIUS)
+        )
+        val confirming = outcome.quality >= AutoBoardAcquisition.DEFAULT_MIN_QUALITY
+        _state.value = st.copy(
+            calCandidate = candidate, distortionK1 = res.calibration.distortionK1, distortionK2 = res.calibration.distortionK2,
+            lastEvent = if (confirming) "Board found (quality $q %). Auto-fit ring locked. Confirming..." else "Board found (quality $q %). Auto-fit ring locked."
+        )
+        log("auto board candidate: quality=$q streak=${outcome.streak}")
     }
 
     fun setCameraGranted(granted: Boolean) {
@@ -484,17 +625,28 @@ class ScanCoordinator(private val app: DartLensApp) {
         if (c != null && (encodeCounter++ % 3 == 0L)) snapshotJpeg = encodeJpeg(c)
         if (calibration == null) {
             val v = _state.value
+            val pendingAuto = autoDetectPending
+            if (pendingAuto != null) {
+                autoDetectPending = null
+                handleAutoDetection(pendingAuto)
+                // The board was just applied automatically: continue in the calibrated path.
+                if (calibration != null) return
+            }
             guideFrameCounter++
             val doGuide = guideFrameCounter % 5 == 1L
             // Publish a few times per second (not every frame): the preview and the red/green
             // guide stay fresh without flooding the UI and the LAN websocket.
             val doPublish = doGuide || guideFrameCounter % 15 == 0L || v.snapshotVersion == 0L || v.frameWidth != g.width || v.frameHeight != g.height
+            if (c != null) maybeStartAutoDetect(g, c, System.currentTimeMillis(), cameraMovedNow = false)
             if (!doPublish) return
-            var next = v.copy(
+            val cur = _state.value
+            var next = cur.copy(
                 frameWidth = g.width, frameHeight = g.height, cameraGranted = true,
-                warnings = listOf("No calibration. Calibrate the board before scanning."),
-                lastProcessMs = 0.0, snapshotVersion = v.snapshotVersion + 1,
-                cameraFps = cameraFpsValue, skippedFrames = skippedFrameCount
+                warnings = if (calibration == null) listOf("No calibration. The board is found automatically.") else emptyList(),
+                lastProcessMs = 0.0, snapshotVersion = cur.snapshotVersion + 1,
+                cameraFps = cameraFpsValue, skippedFrames = skippedFrameCount,
+                autoDetect = app.settings.autoDetect,
+                autoDetecting = app.settings.autoDetect && calibration == null
             )
             // Quick framing guide a few times per second: red ring until the board is in view.
             if (doGuide) {
@@ -516,6 +668,29 @@ class ScanCoordinator(private val app: DartLensApp) {
         val result: ScanFrameResult = session.process(ScanFrame(g, c, now, "camera"))
         val ms = (System.nanoTime() - t0) / 1e6
         processedFrameCount++
+        // Automatic board re-acquisition after the camera moved: the view is now stable in a new
+        // position, so search for the board again and fit the calibration to it.
+        if (result.cameraMoved) {
+            if (movedSinceMs == 0L) movedSinceMs = now
+            if (now - movedSinceMs >= AUTO_REACQUIRE_DELAY_MS && c != null) {
+                val pendingAuto = autoDetectPending
+                if (pendingAuto != null) {
+                    autoDetectPending = null
+                    val calBefore = calibration
+                    handleAutoDetection(pendingAuto)
+                    // A new calibration was applied for the moved view: start the next frame fresh.
+                    if (calibration !== calBefore) return
+                } else {
+                    maybeStartAutoDetect(g, c, now, cameraMovedNow = true)
+                }
+            }
+        } else {
+            if (movedSinceMs != 0L) {
+                movedSinceMs = 0L
+                autoDetectPending = null
+                autoAcquisition.reset()
+            }
+        }
         processEmaMs = if (processEmaMs <= 0.0) ms else processEmaMs * 0.9 + ms * 0.1
         val newStride = when {
             processEmaMs > 45.0 -> 2
@@ -584,6 +759,7 @@ class ScanCoordinator(private val app: DartLensApp) {
         } else false
         _state.value = v.copy(
             scanning = true, cameraGranted = true, cameraMoved = result.cameraMoved,
+            autoDetect = app.settings.autoDetect, autoDetecting = false,
             cameraCorrelation = result.cameraCorrelation, activeDarts = views, pending = pendingViews,
             warnings = result.warnings, frameCount = frameNo, fps = fps, processingFps = fps, lastProcessMs = ms,
             frameWidth = result.frameWidth, frameHeight = result.frameHeight, lastEvent = lastEvent,
@@ -813,6 +989,21 @@ class ScanCoordinator(private val app: DartLensApp) {
                 outcome.checkout -> sound.play(SoundCue.CHECKOUT)
                 outcome.bust -> sound.play(SoundCue.BUST)
                 outcome.turnEnded -> sound.play(SoundCue.CONFIRMED)
+            }
+        }
+        // Voice caller: say every turn that just finished (human and bot) when the setting is on.
+        if (app.settings.voiceCaller && after != null) {
+            val st = after.state
+            val newTurns = st.turns.drop(state.state.turns.size)
+            newTurns.forEachIndexed { idx, turn ->
+                val last = idx == newTurns.lastIndex
+                val text = DartCaller.forTurn(
+                    scored = turn.scored, darts = turn.darts.size, bust = turn.bust, checkout = turn.checkout,
+                    legWon = last && st.lastEvent == "LEG",
+                    setWon = last && st.lastEvent == "SET",
+                    matchWon = last && st.finished && st.winner == turn.playerIndex
+                )
+                if (text != null) app.voice.speak(text)
             }
         }
         return buildString {

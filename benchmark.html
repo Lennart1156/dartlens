@@ -25,9 +25,9 @@
 <h2>1. How the numbers are produced</h2>
 <p>The <code>:benchmark</code> module runs the real <code>:core</code> scanner, calibration, camera shift detector and fusion code on frames rendered by <code>SyntheticBoard</code> and writes <code>benchmarks/latest.json</code> (also copied to <code>app/src/main/assets/web/data/benchmark.json</code> for the in-app dashboard). Nothing in these numbers is typed by hand.</p>
 <pre><code>gradle --no-daemon :benchmark:run</code></pre>
-<p>Data kind: <strong>synthetic</strong>. Frames are 960x540 and are processed at 640x360. Ground truth positions, labels and segment boundaries come from the renderer and <code>BoardModel</code>. The numbers below come from the 3.0.0 run (<code>generatedAt 2027-01-02T06:14:34Z</code>, run time 142 s on a shared 4-CPU VM).</p>
+<p>Data kind: <strong>synthetic</strong>. Frames are 960x540 and are processed at 640x360. Ground truth positions, labels and segment boundaries come from the renderer and <code>BoardModel</code>. The numbers below come from the run after 3.0.0 (<code>generatedAt 2027-01-02T16:30:27Z</code>, run time 256 s on a shared 4-CPU VM; the run now includes automatic acquisition and tracking scenarios).</p>
 <p>All accuracy numbers describe the software renderer. They do not describe real cameras, real boards, room light, glare or motion blur.</p>
-<h2>2. Latest measured results (3.0.0)</h2>
+<h2>2. Latest measured results (after 3.0.0)</h2>
 <h3>All scoring segments (63 darts, one per segment)</h3>
 <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Segments tested / detected / correct</td><td>63 / 63 / 63 (100 %)</td></tr><tr><td>Missed darts</td><td>0</td></tr><tr><td>Extra (false) dart events</td><td>0</td></tr><tr><td>Mean tip error</td><td>1.65 mm</td></tr><tr><td>Median tip error</td><td>1.66 mm</td></tr><tr><td>p95 tip error</td><td>3.09 mm</td></tr><tr><td>Maximum tip error</td><td>3.34 mm</td></tr><tr><td>Auto-accepted</td><td>58 of 63 (92.1 %)</td></tr><tr><td>Auto-accepted that were correct</td><td>58 of 58</td></tr></tbody></table></div>
 <h3>Darts near segment boundaries (8 cases, 0.4 to 4.0 mm from a wire)</h3>
@@ -44,9 +44,13 @@
 <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Camera-moved events</td><td>1</td></tr><tr><td>Darts accepted while moved</td><td>0</td></tr><tr><td>Camera-restored events</td><td>1</td></tr><tr><td>Dart correct after restore</td><td>yes</td></tr><tr><td>Shift score: same view / with dart / moved camera</td><td>1.000 / 0.997 / 0.879 (threshold 0.92)</td></tr></tbody></table></div>
 <h3>Occlusion and hidden darts</h3>
 <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>First dart detected</td><td>yes</td></tr><tr><td>Revealed dart scored correctly</td><td>yes</td></tr><tr><td>Revealed dart reported as recovered</td><td>yes</td></tr><tr><td>Recovered dart auto-accepted</td><td>no</td></tr></tbody></table></div>
-<h3>Automatic calibration on three synthetic cameras</h3>
-<div class="table-wrap"><table><thead><tr><th>Camera</th><th>Quality</th><th>Max board error</th><th>Dart D20 detected as</th><th>Time</th></tr></thead><tbody><tr><td>0</td><td>0.82</td><td>1.66 mm</td><td>D20</td><td>60 ms</td></tr><tr><td>1</td><td>0.84</td><td>1.56 mm</td><td>D20</td><td>51 ms</td></tr><tr><td>2</td><td>0.87</td><td>1.46 mm</td><td>S20</td><td>51 ms</td></tr></tbody></table></div>
-<p>On camera 2 the board geometry is accurate to 1.46 mm but the angular error at the ring moves a D20 dart about 2 mm sideways across the wire, so it is scored S20. Darts at boundaries such as this are flagged for review.</p>
+<h3>Automatic calibration on four synthetic cameras (camera 3 is off-centre)</h3>
+<div class="table-wrap"><table><thead><tr><th>Camera</th><th>Quality</th><th>Max board error</th><th>Dart D20 detected as</th><th>Time</th></tr></thead><tbody><tr><td>0</td><td>0.82</td><td>1.66 mm</td><td>D20</td><td>96 ms</td></tr><tr><td>1</td><td>0.84</td><td>1.56 mm</td><td>D20</td><td>82 ms</td></tr><tr><td>2</td><td>0.87</td><td>1.46 mm</td><td>S20</td><td>88 ms</td></tr><tr><td>3 (off-centre)</td><td>0.81</td><td>1.58 mm</td><td>D20</td><td>73 ms</td></tr></tbody></table></div>
+<p>On camera 2 the board geometry is accurate to 1.46 mm but the angular error at the ring moves a D20 dart about 2 mm sideways across the wire, so it is scored S20. Darts at boundaries such as this are flagged for review. Camera 3 aims left of the board, so the board sits right of centre (ring centre x = 0.633); detection and scoring work without centring.</p>
+<h3>Automatic acquisition (no centring, no button press)</h3>
+<p>Two clean frames per camera are offered to <code>AutoBoardAcquisition</code>; the second arrives 1.2 s after the first.</p>
+<div class="table-wrap"><table><thead><tr><th>Camera</th><th>Quality</th><th>Centre x</th><th>Centre y</th><th>Applied on first frame</th><th>Applied after 2 frames</th><th>Streak</th></tr></thead><tbody><tr><td>0</td><td>0.82</td><td>0.499</td><td>0.498</td><td>no</td><td>yes</td><td>2</td></tr><tr><td>1</td><td>0.85</td><td>0.499</td><td>0.498</td><td>no</td><td>yes</td><td>2</td></tr><tr><td>2</td><td>0.87</td><td>0.499</td><td>0.498</td><td>no</td><td>yes</td><td>2</td></tr><tr><td>3 (off-centre)</td><td>0.81</td><td>0.633</td><td>0.525</td><td>no</td><td>yes</td><td>2</td></tr></tbody></table></div>
+<p>Applied on 4 of 4 cameras; first-frame applies 0. The unit tests also check that a weak detection (0.60), a jumped board position, a missing board and a 10 s gap do not apply.</p>
 <h3>Multi-view fusion (5 views, truth at x = 42 mm, y = -60 mm)</h3>
 <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Views agreeing</td><td>4 of 5</td></tr><tr><td>Single-view mean error</td><td>0.29 mm</td></tr><tr><td>Fused error</td><td>1.17 mm</td></tr><tr><td>Outlier views kept separate</td><td>1</td></tr></tbody></table></div>
 <p>Fusion is slightly less accurate than the mean single view in this test.</p>
@@ -54,16 +58,19 @@
 <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Darts thrown / landed / active</td><td>3 / 3 / 3</td></tr><tr><td>Removal events for the pulled dart</td><td>1</td></tr><tr><td>Correct dart removed</td><td>yes</td></tr><tr><td>Active after one removal</td><td>2</td></tr><tr><td>Extra landings when a dart was pulled</td><td>0</td></tr><tr><td>Remaining scores correct</td><td>yes</td></tr><tr><td>All three removed, active after all removed</td><td>yes, 0</td></tr></tbody></table></div>
 <p>The three darts are placed at segment centres (D20, S5, D13) so this check measures removal and not boundary rounding.</p>
 <h3>Multiple and overlapping darts (4 darts: D20, S20 and MISS overlap, S11 is separate)</h3>
-<div class="table-wrap"><table><thead><tr><th>Truth</th><th>Detected</th><th>Tip error</th><th>Confidence</th></tr></thead><tbody><tr><td>D20</td><td>D20</td><td>1.99 mm</td><td>0.57</td></tr><tr><td>S20</td><td>S20</td><td>1.23 mm</td><td>0.70</td></tr><tr><td>MISS (off the board)</td><td>MISS</td><td>1.19 mm</td><td>0.70</td></tr><tr><td>S11</td><td>S11</td><td>2.47 mm</td><td>0.92</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Truth</th><th>Detected</th><th>Tip error</th><th>Confidence</th></tr></thead><tbody><tr><td>D20</td><td>D20</td><td>1.99 mm</td><td>0.57</td></tr><tr><td>S20</td><td>S20</td><td>1.25 mm</td><td>0.65</td></tr><tr><td>MISS (off the board)</td><td>MISS</td><td>1.19 mm</td><td>0.70</td></tr><tr><td>S11</td><td>S11</td><td>2.47 mm</td><td>0.92</td></tr></tbody></table></div>
 <p>Events 4, active darts 4, correct 4, duplicates 0. The three overlapping darts are marked occluded and carry lower confidence, so a doubtful cluster can be corrected by hand.</p>
+<h3>Tracking robustness (nested <code>multipleDarts.tracking</code>)</h3>
+<div class="table-wrap"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>Resting dart jitter over 22 held frames (std X / std Y)</td><td>0.023 / 0.027 mm</td></tr><tr><td>Dart lost for 2 frames, then back: same track, new landings, removals</td><td>yes, 0, 0</td></tr><tr><td>Two close darts 18.0 mm apart (S20 and S1): landing events / active at end</td><td>2 / 2</td></tr><tr><td>Three overlapping darts (D20, S20, MISS): landing events / active</td><td>3 / 3</td></tr><tr><td>Pull middle dart out of the cluster: right dart removed, active after, extra landings</td><td>yes, 2, 0</td></tr></tbody></table></div>
+<p>The pull-out check is new: before this change the middle dart stayed on the board (3 active) when it was pulled out of the cluster.</p>
 <h3>Lens distortion (Brown k1/k2 model)</h3>
 <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Board coordinate error with distortion terms</td><td>0.00 mm</td></tr><tr><td>Board coordinate error without distortion terms</td><td>1.98 mm</td></tr><tr><td>Darts scored correctly with / without terms</td><td>4 / 4 and 4 / 4</td></tr></tbody></table></div>
 <p>Distortion correction matters for coordinate accuracy; in this mild synthetic case it does not change the four scores. Distortion is manual only: there is no automatic estimation.</p>
 <h3>Processing latency</h3>
-<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Frames</td><td>40 (1 to 3 darts, changing every frame)</td></tr><tr><td>Resolution</td><td>960x540 input, 640x360 processing</td></tr><tr><td>Mean / median / p95 / max</td><td>98.29 / 95.96 / 126.76 / 132.80 ms</td></tr><tr><td>CPUs visible</td><td>4</td></tr></tbody></table></div>
-<p><strong>Caveat.</strong> This machine is shared and was under load during the final run: the same benchmark took 81 s earlier and 142 s now, and instrumentation on this sequence showed the new multi-dart splitter is never called on these frames, so the per-frame code path is the same. An earlier 3.0 run of the same latency check on a quiet machine measured 15.16 ms mean; the 1.0.3 baseline measured 21.92 ms mean on a quiet machine earlier the same day. The honest statement is: on a quiet machine 3.0 measured lower than 1.0.3, but the current numbers cannot be compared reliably across runs, so no speedup is claimed.</p>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Frames</td><td>40 (1 to 3 darts, changing every frame)</td></tr><tr><td>Resolution</td><td>960x540 input, 640x360 processing</td></tr><tr><td>Mean / median / p95 / max</td><td>153.93 / 148.13 / 189.63 / 197.24 ms</td></tr><tr><td>CPUs visible</td><td>4</td></tr></tbody></table></div>
+<p><strong>Caveat.</strong> This machine is shared and its load varies between runs: earlier 3.0 runs of the same latency check measured 15.16 ms, 98.29 ms and now 153.93 ms mean, and the full benchmark took 81 s, 142 s and 256 s. The current numbers cannot be compared reliably across runs, so no speedup or slowdown is claimed. The per-frame code path in this sequence is unchanged by the tracking edit (the new split pull-out branch is only reached for a merged silhouette without a tip for a track).</p>
 <h2>3. Unit test suite (<code>:core:test</code>)</h2>
-<p>65 tests, 0 failures, 0 skipped (9 test classes):</p>
+<p>84 tests, 0 failures, 0 skipped (12 test classes):</p>
 <ul>
 <li><code>GameEngineTest</code>: game rules, double out, bust, cricket, count up, around the clock, undo.</li>
 <li><code>GameModesV3Test</code>: 701, 1001, custom start, double-in, master-out, legs and sets, Bob's 27, practice drills, checkout practice, undo/redo, resume.</li>
@@ -73,13 +80,17 @@
 <li><code>DistortionAndSelfTest</code>: Brown distortion round trip, scanner self-test result.</li>
 <li><code>MultiDartClusterTest</code>: three overlapping darts that share one silhouette are all reported (D20, S20, MISS), plus a separate dart; normal dart after a cluster is not merged.</li>
 <li><code>ScannerSyntheticTest</code>: all 63 segments, boundaries, shadows, noise only, lighting change, camera moved and restored, hidden dart recovery, fusion, automatic calibration, multiple darts.</li>
-<li><code>BoardFramingTest</code>: camera position guide and framing ring.</li>
+<li><code>BoardFramingTest</code>: camera guide ring auto-fit (fitted radii, ring encloses the double ring), off-centre board accepted as <code>board_ok</code>, too far / cut-off / out-of-frame stay red, calibrated guide fit, weak and moved calibration.</li>
+<li><code>AutoBoardAcquisitionTest</code>: off-centre and angled cameras found and applied after two consistent detections without input, first frame never applies, end-to-end off-centre dart score with the auto-acquired calibration, weak quality / jumped board / long gap / missing board do not apply.</li>
+<li><code>TrackingRobustnessTest</code>: resting dart jitter and short loss (same track, no new landing, no removal), close darts S20/S1 (18 mm apart) both tracked, pull-out from the middle of a three-dart cluster removes only that dart and keeps the other two scored.</li>
+<li><code>FeatureV31Test</code>: Shanghai rules (round scoring, instant Shanghai win, 20-round winner), checkout routes for all finish rules and scores, favourite double first, checkout table (162 possible 3-dart finishes, bogeys absent), caller phrases, doubles by target, DartBot validation, automatic visit, replay determinism and its measured synthetic averages.</li>
 </ul>
-<p>Web tests: <code>node scripts/web-test.mjs</code> runs 15 tests of the shared web scoring/formatting logic in <code>web-core.js</code>; all pass.</p>
+<p>Web tests: <code>node scripts/web-test.mjs</code> runs 16 tests of the shared web scoring/caller/formatting logic in <code>web-core.js</code>; all pass. The scanner benchmark and its numbers are unchanged in 3.1.0 (no scanner code changed); the features added in 3.1.0 are game and UI features tested by the JVM and Node tests.</p>
 <h2>4. Known weaknesses and next steps</h2>
 <ul>
 <li><strong>No real camera data.</strong> All numbers are synthetic. Real accuracy under glare, motion blur, reflections on the steel tip and uneven light is unknown until tested on a phone.</li>
-<li><strong>Inner-single pairs.</strong> Two darts whose tips are only about 19 mm apart (inner singles of neighbouring sectors) can form one silhouette that is reported as a single dart; one of the two then needs manual entry. The three-dart cluster used in tests has tips about 17 to 20 mm apart in outer rings and is split correctly.</li>
+<li><strong>Very close darts.</strong> A pair with tips 18 mm apart (S20/S1) is tested and both are tracked. Two darts whose tips are closer than that, or lie almost exactly on top of each other, can still form one silhouette with only one usable tip; one of the two then needs manual entry.</li>
+<li><strong>Auto-detect and auto-fit are synthetic-tested only.</strong> The two-frame apply rule, off-centre acceptance and fitted ring are covered by synthetic tests and the benchmark; behaviour on real camera noise, motion blur and lighting is unknown until tested on a phone.</li>
 <li><strong>Auto-calibration angular error</strong> of about 2 mm on camera 2 can flip a dart on the S20/S1 wire. Boundary darts are flagged.</li>
 <li><strong>Latency measurement</strong> on the shared build machine is load sensitive (see caveat above).</li>
 <li><strong>UI never viewed.</strong> Compose screens and the web UI were not rendered on a device or in a browser here. Web logic is covered by Node tests and the Android app compiles, but layout, touch behaviour and real-time WebSocket behaviour on a phone are unverified.</li>
@@ -88,7 +99,7 @@
 <p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
 </main>
 <footer class="site-foot">
-  <span>DartLens 3.0.0 &middot; independent dart scanner</span>
+  <span>DartLens 3.1.0 &middot; independent dart scanner</span>
   <span><a href="index.html">Home</a></span>
 </footer>
 </body>

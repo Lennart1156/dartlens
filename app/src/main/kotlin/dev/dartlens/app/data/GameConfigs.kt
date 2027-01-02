@@ -22,7 +22,7 @@ object GameConfigs {
                 legsToWin = ge.legsToWin.coerceIn(1, 9), setsToWin = ge.setsToWin.coerceIn(1, 9),
                 practiceDrill = PracticeDrill.parse(ge.practiceDrill), practiceTarget = ge.practiceTarget,
                 practiceRounds = ge.practiceRounds.coerceIn(1, 50), practiceSeed = ge.practiceSeed,
-                bobIncludesBull = ge.bobIncludesBull
+                bobIncludesBull = ge.bobIncludesBull, botPlayer = ge.botPlayer, botAverage = ge.botAverage
             )
         } catch (e: Exception) {
             // A damaged or partial row must never crash the app: fall back to a safe default for the mode.
@@ -59,6 +59,8 @@ object GameConfigs {
         practiceRounds = cfg.practiceRounds,
         practiceSeed = cfg.practiceSeed,
         bobIncludesBull = cfg.bobIncludesBull,
+        botPlayer = cfg.botPlayer,
+        botAverage = cfg.botAverage,
         updatedAtMs = createdAtMs
     )
 }

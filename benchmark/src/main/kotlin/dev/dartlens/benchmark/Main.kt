@@ -1,5 +1,6 @@
 package dev.dartlens.benchmark
 
+import dev.dartlens.core.calibration.AutoBoardAcquisition
 import dev.dartlens.core.calibration.BoardAutoDetector
 import dev.dartlens.core.calibration.CameraCalibration
 import dev.dartlens.core.geometry.BoardDimensions
@@ -26,6 +27,7 @@ import java.io.File
 import java.time.Instant
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Runs the real DartLens scanner pipeline on labelled synthetic frames and writes the measured
@@ -333,7 +335,9 @@ private fun benchmarkAutoCalibration(): JsonObject {
     val cameras = listOf(
         SyntheticBoard.CameraSpec(),
         SyntheticBoard.CameraSpec(camX = 110.0, camY = 300.0, camZ = 540.0, rollDeg = -5.0, focal = 700.0),
-        SyntheticBoard.CameraSpec(camX = -90.0, camY = 270.0, camZ = 580.0, rollDeg = 4.0, focal = 690.0)
+        SyntheticBoard.CameraSpec(camX = -90.0, camY = 270.0, camZ = 580.0, rollDeg = 4.0, focal = 690.0),
+        // Off-centre: the camera aims left of the board, so the board sits right of centre.
+        SyntheticBoard.CameraSpec(targetX = -110.0, focal = 700.0)
     )
     val rows = buildJsonArray {
         for ((idx, cam) in cameras.withIndex()) {
@@ -375,7 +379,39 @@ private fun benchmarkAutoCalibration(): JsonObject {
             })
         }
     }
-    return buildJsonObject { put("cameras", rows) }
+    // Automatic acquisition: two frames per camera, no user input, first frame must never apply.
+    var appliedCount = 0
+    var firstFrameAppliedCount = 0
+    val acqRows = buildJsonArray {
+        for ((idx, cam) in cameras.withIndex()) {
+            val acq = AutoBoardAcquisition()
+            val cleanA = SyntheticBoard.render(emptyList(), SyntheticBoard.RenderOptions(camera = cam, seed = 810L + idx))
+            val cleanB = SyntheticBoard.render(emptyList(), SyntheticBoard.RenderOptions(camera = cam, seed = 820L + idx))
+            val d1 = BoardAutoDetector.detect(cleanA.frame)
+            val d2 = BoardAutoDetector.detect(cleanB.frame)
+            val first = d1?.let { acq.offer(it, 1000L) }
+            val second = d2?.let { acq.offer(it, 2200L) }
+            if (first?.apply == true) firstFrameAppliedCount++
+            if (second?.apply == true) appliedCount++
+            add(buildJsonObject {
+                put("camera", idx)
+                put("quality", round2(second?.quality ?: 0.0))
+                put("centerX", round3(second?.centerX ?: 0.0)); put("centerY", round3(second?.centerY ?: 0.0))
+                put("firstFrameApplied", first?.apply ?: false)
+                put("applied", second?.apply ?: false)
+                put("streak", second?.streak ?: 0)
+            })
+        }
+    }
+    return buildJsonObject {
+        put("cameras", rows)
+        putJsonObject("autoAcquire") {
+            put("frames", 2); put("minQuality", AutoBoardAcquisition.DEFAULT_MIN_QUALITY)
+            put("appliedCameras", appliedCount); put("cameras", cameras.size)
+            put("firstFrameApplied", firstFrameAppliedCount)
+            put("rows", acqRows)
+        }
+    }
 }
 
 private fun benchmarkFusion(): JsonObject {
@@ -543,10 +579,69 @@ private fun benchmarkMultipleDarts(): JsonObject {
             })
         }
     }
+    // Tracking robustness: jitter of a resting dart, a short loss, two close darts and a pull-out
+    // from the middle of an overlapping cluster (measured on fresh rigs, separate from the four).
+    val jr = Rig(camera, seed = 16000L)
+    jr.frames(emptyList(), 3, reuseWhenEmpty = true)
+    val c5 = BoardModel.segmentCenter(Segment.single(5))!!
+    val stableSpec = SyntheticBoard.DartSpec(c5.x, c5.y)
+    jr.frames(listOf(stableSpec), 24)
+    val series = jr.results.drop(4).mapNotNull { it.activeDarts.firstOrNull() }
+    val meanX = series.map { it.boardXmm }.average(); val meanY = series.map { it.boardYmm }.average()
+    val jitterX = if (series.isEmpty()) 0.0 else sqrt(series.sumOf { (it.boardXmm - meanX) * (it.boardXmm - meanX) } / series.size)
+    val jitterY = if (series.isEmpty()) 0.0 else sqrt(series.sumOf { (it.boardYmm - meanY) * (it.boardYmm - meanY) } / series.size)
+    val stableId = jr.results.last().activeDarts.singleOrNull()?.id
+    val landedBeforeLoss = jr.landed.size
+    jr.frames(emptyList(), 2)
+    jr.frames(listOf(stableSpec), 6)
+    val briefLossSameTrack = stableId != null && jr.results.last().activeDarts.singleOrNull()?.id == stableId
+    val briefLossExtra = jr.landed.size - landedBeforeLoss
+    val briefLossRemovals = jr.removed.size
+
+    val cr = Rig(camera, seed = 17000L)
+    cr.frames(emptyList(), 3, reuseWhenEmpty = true)
+    val s20c = BoardModel.segmentCenter(Segment.single(20))!!
+    val s1c = BoardModel.segmentCenter(Segment.single(1))!!
+    val cd1 = SyntheticBoard.DartSpec(s20c.x, s20c.y, flight = SyntheticBoard.FlightColor.RED, throwOrder = 0)
+    val cd2 = SyntheticBoard.DartSpec(s1c.x, s1c.y, flight = SyntheticBoard.FlightColor.BLUE, throwOrder = 1)
+    cr.frames(listOf(cd1), 7)
+    cr.frames(listOf(cd1, cd2), 12)
+    val closeDetected = cr.landed.size
+    val closeActive = cr.results.last().activeDarts.size
+    val closeGapMm = hypot(s1c.x - s20c.x, s1c.y - s20c.y)
+
+    val pr = Rig(camera, seed = 17500L)
+    pr.frames(emptyList(), 3, reuseWhenEmpty = true)
+    val cluster = listOf(
+        SyntheticBoard.DartSpec(0.0, 166.0, flight = SyntheticBoard.FlightColor.RED, throwOrder = 0),
+        SyntheticBoard.DartSpec(9.0, 148.0, flight = SyntheticBoard.FlightColor.BLUE, throwOrder = 1),
+        SyntheticBoard.DartSpec(-10.0, 186.0, flight = SyntheticBoard.FlightColor.WHITE, throwOrder = 2)
+    )
+    pr.frames(listOf(cluster[0]), 7)
+    pr.frames(cluster.take(2), 7)
+    pr.frames(cluster, 7)
+    val clusterLanded = pr.landed.size
+    val clusterActive = pr.results.last().activeDarts.size
+    val pulledId = pr.landed.getOrNull(1)?.dart?.id
+    pr.frames(listOf(cluster[0], cluster[2]), 12)
+    val removedIds = pr.removed.map { it.dartId }
+    val clusterRemovedCorrect = removedIds.size == 1 && removedIds[0] == pulledId
+    val clusterActiveAfter = pr.results.last().activeDarts.size
+    val clusterExtra = pr.landed.size - clusterLanded
+
     return buildJsonObject {
         put("darts", darts.size); put("landingEvents", eventsForFourDarts); put("activeDarts", active.size)
         put("correctDarts", correct); put("duplicates", landed.size - active.size)
         put("details", details)
+        putJsonObject("tracking") {
+            put("jitterStdXmm", round3(jitterX)); put("jitterStdYmm", round3(jitterY)); put("jitterFrames", series.size)
+            put("briefLossSameTrack", briefLossSameTrack); put("briefLossExtraLandings", briefLossExtra)
+            put("briefLossRemovals", briefLossRemovals)
+            put("closeDartGapMm", round2(closeGapMm)); put("closeDartsDetected", closeDetected); put("closeDartsActive", closeActive)
+            put("clusterLanded", clusterLanded); put("clusterActive", clusterActive)
+            put("clusterRemovedCorrect", clusterRemovedCorrect); put("clusterActiveAfterPull", clusterActiveAfter)
+            put("clusterExtraLandings", clusterExtra)
+        }
     }
 }
 
@@ -686,6 +781,10 @@ fun main() {
     println("noise-only false darts: ${noise["noiseOnlyFalseDarts"]}, harsh shadow correct ${noise["harshShadowCorrect"]}/${noise["harshShadowDarts"]}")
     println("camera moved events: ${cameraMove["cameraMovedEvents"]}, restored: ${cameraMove["cameraRestoredEvents"]}, shift scores: same=${cameraMove["shiftScoreSameView"]} dart=${cameraMove["shiftScoreWithDart"]} moved=${cameraMove["shiftScoreMovedCamera"]}")
     println("rings: ${rings["correct"]}/${rings["total"]}, removal ok=${removal["removedDartCorrect"]}, multiple darts: ${multiple["correctDarts"]}/${multiple["darts"]} (events ${multiple["landingEvents"]})")
+    val aq = autoCal["autoAcquire"] as JsonObject
+    println("auto acquire: applied ${aq["appliedCameras"]}/${aq["cameras"]} cameras after ${aq["frames"]} frames, first-frame applies=${aq["firstFrameApplied"]}")
+    val trk = multiple["tracking"] as JsonObject
+    println("tracking: jitter std ${trk["jitterStdXmm"]}/${trk["jitterStdYmm"]} mm, brief loss same track=${trk["briefLossSameTrack"]}, close darts ${trk["closeDartsDetected"]} detected/${trk["closeDartsActive"]} active, cluster pull-out correct=${trk["clusterRemovedCorrect"]} active=${trk["clusterActiveAfterPull"]} extra=${trk["clusterExtraLandings"]}")
     println("lens distortion: coords with=${distortion["coordinateMeanErrorWithModelMm"]}mm without=${distortion["coordinateMeanErrorWithoutModelMm"]}mm; darts with=${distortion["correctWithModel"]}/${distortion["darts"]} without=${distortion["correctWithoutModel"]}/${distortion["darts"]}")
     println("latency mean ms: ${latency["meanMs"]}, p95: ${latency["p95Ms"]}")
     println("written: ${File(outDir, "latest.json").absolutePath}")

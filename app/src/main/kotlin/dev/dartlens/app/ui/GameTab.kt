@@ -41,6 +41,7 @@ fun GameTab(app: DartLensApp, game: GameView?) {
     var message by remember { mutableStateOf<String?>(null) }
     var correcting by remember { mutableStateOf(false) }
     var refresh by remember { mutableStateOf(0) }
+    var showTable by remember { mutableStateOf(false) }
     var resumable by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(game?.id, refresh) {
         resumable = kotlinx.coroutines.runBlocking { app.db.games().unfinished().isNotEmpty() }
@@ -116,12 +117,23 @@ fun GameTab(app: DartLensApp, game: GameView?) {
                 }
                 if (state.config.mode.isX01 && !g.finished) {
                     val left = 3 - state.turnDart
-                    val route = CheckoutCalculator.suggest(state.current.score, left, state.config.outRule)
-                    val text = if (route == null) {
+                    val fav = app.settings.favouriteDouble
+                    val routes = CheckoutCalculator.suggestRoutes(state.current.score, left, state.config.outRule, fav, 3)
+                    val text = if (routes.isEmpty()) {
                         if (state.current.score <= 170) "No checkout with $left dart${if (left == 1) "" else "s"}" else "Checkout not available yet"
-                    } else "Checkout: " + route.darts.joinToString(" · ") { it.label }
+                    } else "Checkout: " + routes.joinToString("  ·  ") { r -> r.darts.joinToString(" ") { it.label } }
                     Spacer(Modifier.height(4.dp))
-                    Text(text, color = if (route != null) accent else pal.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text, color = if (routes.isNotEmpty()) accent else pal.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    if (fav > 0 && routes.isNotEmpty()) Text("Favourite double: ${if (fav == 25) "Bull" else "D$fav"}", color = pal.muted, fontSize = 10.sp)
+                    OutlinedButton(
+                        onClick = { showTable = !showTable },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                        modifier = Modifier.height(30.dp)
+                    ) { Text(if (showTable) "Hide checkout table" else "Checkout table (2-170)", fontSize = 11.sp) }
+                    if (showTable) {
+                        val rows = CheckoutCalculator.table(state.config.outRule, fav)
+                        Text(rows.joinToString("\n") { (score, route) -> "$score · ${route.label}" }, color = pal.text, fontSize = 11.sp, lineHeight = 15.sp)
+                    }
                 }
                 state.lastEvent?.let {
                     Spacer(Modifier.height(4.dp))

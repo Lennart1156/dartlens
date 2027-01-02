@@ -65,6 +65,12 @@ data class ModeStats(
     val checkoutAttempts: Int
 )
 
+/** Double attempts and hits on one finishing target (1 to 20 = Dn, 25 = bull). */
+data class DoubleTargetStat(val target: Int, val attempts: Int, val hits: Int) {
+    val label: String get() = if (target == 25) "Bull" else "D$target"
+    val percent: Double get() = if (attempts > 0) hits * 100.0 / attempts else 0.0
+}
+
 data class CareerStats(
     val name: String,
     val matchesPlayed: Int,
@@ -93,7 +99,9 @@ data class CareerStats(
     val practiceAccuracy: Double,
     val bulls: Int,
     val history: List<PerformancePoint>,
-    val byMode: List<ModeStats>
+    val byMode: List<ModeStats>,
+    /** Per-target double record from X01 turns, for targets with at least one attempt. */
+    val doubleTargets: List<DoubleTargetStat> = emptyList()
 )
 
 data class MatchSummary(
@@ -136,6 +144,8 @@ object StatsEngine {
         var da = 0
         var dh = 0
         val dist = IntArray(9)
+        val dblAttempts = IntArray(26)
+        val dblHits = IntArray(26)
         var practiceHits = 0
         var practiceAttempts = 0
         var bulls = 0
@@ -214,6 +224,21 @@ object StatsEngine {
                 a.c180 += ps.count180s
                 a.da += ps.doubleAttempts
                 a.dh += ps.doubleHits
+                if (m.config.mode.isX01) {
+                    for (t in state.turns) {
+                        if (t.playerIndex != i) continue
+                        var remaining = t.startScore
+                        for (d in t.darts) {
+                            if (remaining == 50 || (remaining in 2..40 && remaining % 2 == 0)) {
+                                val target = if (remaining == 50) 25 else remaining / 2
+                                a.dblAttempts[target]++
+                                if (d.isDouble && d.score == remaining) a.dblHits[target]++
+                            }
+                            remaining -= d.score
+                            if (remaining <= 0) break
+                        }
+                    }
+                }
                 for (k in 0 until 9) a.dist[k] += ps.distribution.getOrElse(k) { 0 }
                 a.practiceHits += ps.practiceHits
                 a.practiceAttempts += ps.practiceAttempts
@@ -259,7 +284,9 @@ object StatsEngine {
                     doubleAccuracy = if (a.da > 0) a.dh * 100.0 / a.da else 0.0,
                     distribution = a.dist.toList(), practiceHits = a.practiceHits, practiceAttempts = a.practiceAttempts,
                     practiceAccuracy = if (a.practiceAttempts > 0) a.practiceHits * 100.0 / a.practiceAttempts else 0.0,
-                    bulls = a.bulls, history = a.history, byMode = byMode
+                    bulls = a.bulls, history = a.history, byMode = byMode,
+                    doubleTargets = ((1..20) + 25).filter { a.dblAttempts[it] > 0 }
+                        .map { DoubleTargetStat(it, a.dblAttempts[it], a.dblHits[it]) }
                 )
             }
     }

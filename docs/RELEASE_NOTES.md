@@ -1,46 +1,88 @@
-# DartLens 3.0.0 release notes
+# DartLens 3.1.0 release notes
 
-**Release date:** 2027-01-02
-**APK:** `DartLens-3.0.0.apk` (15,244,402 bytes, signed, Android 8.0+ / API 26+)
-**SHA-256:** `ee02a4da91bae29094a8e013d636d4d0bf71b604ef6a67dddc3154f4744f6c5d`
-**Package:** `dev.dartlens`, versionName 3.0.0, versionCode 5
+Release date: 2027-01-02
 
-This is the complete 3.0 quality and accuracy overhaul. It touches every screen, the scanner, calibration, games, statistics, the web app and the network layer.
+Version 3.1.0 (versionCode 6) adds features that players know from other dart scoring apps, built into DartLens:
 
-## Highlights
+- a referee **voice caller**
+- **smart checkout** with up to three routes, a favourite double and a checkout table (2 to 170)
+- a **DartBot** opponent for X01
+- the party mode **Shanghai**
+- **best and worst doubles** statistics
 
-- **New look on every screen**: dark charcoal with subtle red accent, six accent colours, light / dark / system mode, Compact and Comfortable density, animated scores, optional sound effects.
-- **Customisable dashboard**: Quick Start for every mode, resume, scanner health, camera preview, calibration, server and devices, recent matches, player statistics, average, highest checkout, recent performance. Hide and reorder widgets.
-- **Scanner accuracy**: overlapping darts that share a silhouette are now split into their tips; each dart in a cluster is tracked and removed on its own; distortion correction is applied to board coordinates; confidence is shown as detection, tip, calibration and score confidence and low confidence asks for review.
-- **Calibration**: live overlay, quality score, orientation, multiple profiles, camera move warning, manual 5-point correction and Brown k1/k2 distortion sliders.
-- **Diagnostics**: FPS, latency, resolution, CPU, memory, thermal status, dropped frames, graph, log export and scanner self-test.
-- **More games**: 501, 301, 701, 1001, Custom X01, Cricket, Count Up, Around the Clock, Bob's 27, Practice mode and Checkout Practice. Double-in, master-out, custom names, legs and sets, redo, correction, resume.
-- **Practice drills**: Around the Clock, target doubles, target triples, bullseye and random target with recorded progress.
-- **Advanced statistics**: three-dart average, first-nine average, checkout %, highest checkout, 180 / 140+ / 100+, double accuracy, scoring distribution, win rate, performance charts, player comparison and filters by date, mode, player and match.
-- **Better local network**: QR join without installing an app, connected device management, host controls, guest permissions, real-time sync over WebSocket with automatic reconnect and a connection quality indicator.
-- **Backup and restore**: export or paste a complete JSON backup from Settings.
-- **Updated web app** bundled in the APK and served by the phone.
+It also includes the automatic board detection, auto-fit guide ring and tracking changes that were finished after 3.0.0 and were not published before. The GitHub release `v3.1.0` contains the new APK `DartLens-3.1.0.apk`.
 
-## Measured results (synthetic frames only)
+## Download
 
-- All 63 segments: 63/63 correct, 0 missed, 0 extra events, 58 auto-accepted and all 58 correct.
-- Tip error: mean 1.65 mm, median 1.66 mm, p95 3.09 mm, max 3.34 mm.
-- Rings: 26/26 correct. Noise-only frames: 0 false darts. Harsh shadow: 3/3 correct. Lighting change: 0 false darts, dart still correct.
-- Camera move: 1 event, 0 darts accepted while moved, correct after restore.
-- Hidden dart revealed: correct and flagged recovered, never auto-accepted.
-- Removal: 3 darts, middle dart pulled out cleanly, extra landings 0, active after all removed 0.
-- Multiple and overlapping darts: 4/4 correct, 4 events, 0 duplicates.
-- Lens distortion: board coordinate error 0.00 mm with k1/k2, 1.98 mm without.
-- Automatic calibration on 3 cameras: quality 0.82 / 0.84 / 0.87, max board error 1.46 to 1.66 mm. Camera 2 still scores a D20 dart as S20 (about 2 mm angular error at the ring), flagged for review.
-- Latency: the build machine was shared and loaded for the final run (98.3 ms mean, 126.8 ms p95); an earlier run of the same check on a quiet machine gave 15.2 ms against 21.9 ms for 1.0.3. No reliable latency comparison is claimed.
-- Tests: 65 core tests pass, 15 web tests pass.
+- APK asset: `DartLens-3.1.0.apk` on the GitHub release page (`v3.1.0`).
+- Site copy: `https://lennart1156.github.io/dartlens/` (Download button) and `https://github.com/Lennart1156/dartlens/releases/download/v3.1.0/DartLens-3.1.0.apk`.
+- SHA-256: `33fd84102f9bbc862ea575eb4b208d98a47007dabb949fdb4119db20f8741546`.
+- Size: 15,264,562 bytes (15.3 MB).
+- Signed with APK Signature Scheme v2, same local test key as 3.0.0 (certificate SHA-256 `3b50a6c280cd660718c9378568f6656a55c1e0d3cd72fdc9dcd3ea803542e9de`). It installs over 3.0.0 and keeps matches, throws, settings and calibration profiles (Room migration 2 to 3 adds the bot columns to games).
+
+## What is new
+
+### Voice caller
+
+- Switch **Voice caller** on in Settings (phone or LAN website). It uses the Android text-to-speech engine on the phone and the browser speech voice on the web app.
+- After each completed turn it speaks the result: the three-dart score total, 180, 140, 100, no score, bust, checkout, and game shot for a leg, set or match.
+- The phrase rules are in `DartCaller` (Kotlin) and `callerLine` (`web-core.js`), covered by tests.
+- Off by default. The setting is stored, sent in `/api/settings` and snapshot, and kept in backups.
+
+### Smart checkout
+
+- The checkout hint shows up to three valid routes for the finish rule (double-out, master-out, straight-out), for example `T20 S20 D16`, with alternatives.
+- Set a **Favourite checkout double** in Settings (none, D1 to D20, or bull). Routes that can finish on that double are shown first.
+- **Checkout table (2-170)** opens in the phone Game tab and on the web Game screen. It lists the best route for every score; scores that cannot be finished in three darts (bogeys and 1) show no route.
+- The `/api/game` response adds `checkoutRoutes` and `checkoutTable`; `/api/checkout` uses the favourite double.
+
+### DartBot opponent
+
+- In Quick Start (phone) or the new-game form (web), pick an X01 mode and turn on **Play against a bot**. Choose a level from 40 to 100 (3-dart average).
+- DartBot is added as the last player and throws its whole visit at once after the human turn. It uses real checkout routes when a finish exists, aims at triple 20 otherwise, and follows double-in, double-out and master-out.
+- Its darts are deterministic from the game state, so undo, redo, correction and match replay rebuild the same turns. Bot throws are not stored as rows.
+- Calibration in the test suite (9 legs, human always misses): level 50 averages 57.8 and level 100 averages 103.3. The model aims above the label to make up for busts and missed doubles, so the levels are approximate. These are synthetic model numbers.
+
+### Shanghai
+
+- Rounds 1 to 20, three darts at the round number. Singles, doubles and triples score.
+- Hit a single, double and triple of the round number in one visit to win at once (Shanghai!).
+- If nobody wins early, the highest total after round 20 wins.
+- Available in the phone mode list and on the web. The stats filter and history store it as `SHANGHAI`.
+
+### Best and worst doubles
+
+- The career statistics now count double attempts and hits for each target: D1 to D20 and bull.
+- The phone Stats tab and the web Stats screen list your best and worst three doubles (targets with at least two attempts are preferred, otherwise the available targets are shown).
+- `/api/stats` adds `doubleTargets` with target, label, attempts, hits and percent.
+
+### Included from the unpublished 3.0.0 rebuild
+
+- Automatic board detection: the board is found anywhere in the view and applied after two matching frames; re-acquired after a camera move.
+- Auto-fit guide ring that moves and scales with the detected board and turns green when the board is usable.
+- Tracking improvements: adaptive tip smoothing, short-loss track keeping, close darts tracked separately, pull-out from a cluster removes only that dart.
+
+## Verification
+
+Checks run for this release:
+
+- `:core:test`: 84 tests, 0 failures, 0 skipped. New class `FeatureV31Test` (12 tests).
+- `node scripts/web-test.mjs`: 16 tests, all pass.
+- `:app:compileDebugKotlin`: passes.
+- `:app:assembleRelease`: signed release APK built. `apksigner verify` reports APK Signature Scheme v2 with certificate SHA-256 `3b50a6c280cd660718c9378568f6656a55c1e0d3cd72fdc9dcd3ea803542e9de`. `aapt2 dump badging` reports `versionCode='6'`, `versionName='3.1.0'`, package `dev.dartlens`. The APK contains the updated web assets.
+- Scanner benchmark: not rerun. No scanner code changed in 3.1.0. The numbers in `benchmarks/latest.json` and `docs/BENCHMARK.md` remain the measured values from the 3.0 rebuild (all synthetic frames).
 
 ## Limits and what is not verified
 
-- No phone, emulator, real camera or browser was available in the build environment. The APK compiles, is signed and its contents were checked; the core runs on synthetic frames. The Compose screens, the web UI in a browser, CameraX capture, real-camera accuracy and on-device WebSocket sync were not run here. Please test on your device and report problems.
-- All accuracy numbers are synthetic and do not describe real boards, light, glare or motion blur.
-- Two darts with tips very close together (for example inner singles of neighbouring sectors) can still be reported as one dart; correct it in the review flow.
-- Distortion is manual only. Auto-calibration can be about 2 mm off in angle.
-- The repository keystore uses a local default password; make your own keystore before sharing builds widely.
+- **No real phone, camera or browser was available.** The new settings, checkout routes and table, bot controls, Shanghai screen parts and doubles lines were not viewed. Their layout and touch behaviour are untested.
+- **The voice caller was not heard.** Android TextToSpeech (engine, language, voice availability, callbacks) and browser speech synthesis were not run on a device or browser. A phone without a speech engine says nothing; the switch then has no effect.
+- **DartBot was not played on a device.** Its averages come from the JVM engine test on synthetic turns. It is not a model of a real player and it does not use camera input; the human still throws and scans their own darts.
+- **The Room migration 2 to 3 was not run on a phone.** It was compiled and checked by code review only.
+- **All scanner accuracy numbers are synthetic** and come from the software renderer, not from real boards or cameras. Real-world camera behaviour under glare, motion blur and room light is still unknown.
+- Version 1.0.0 was installed and run on a phone by the user. Versions 1.0.1 to 1.0.3, 3.0.0 and 3.1.0 have not been run on a device.
 
-Full details: `CHANGELOG.md`, `docs/BENCHMARK.md`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD.md`.
+## Upgrade notes
+
+- Install `DartLens-3.1.0.apk` over an older build with the same signing key. Your matches, throws, calibrations and settings are kept; the database is migrated from version 2 to 3.
+- Backups made by 3.1.0 have version `3.1.0` and include the new settings and bot game fields. Older 3.1.0 backups can be restored by 3.1.0.
+- Voice caller is off after the update. Turn it on in Settings.

@@ -1,16 +1,24 @@
 # DartLens user guide
 
-Version 3.0.0. DartLens scans darts with the phone camera, scores them and hosts a live scoreboard on your Wi-Fi.
+Version 3.1.0. DartLens scans darts with the phone camera, scores them and hosts a live scoreboard on your Wi-Fi.
 
 ## 1. Install
 
-1. Copy `DartLens-3.0.0.apk` to an Android phone (Android 8.0 or newer) or run `adb install -r DartLens-3.0.0.apk`.
+1. Copy `DartLens-3.1.0.apk` to an Android phone (Android 8.0 or newer) or run `adb install -r DartLens-3.1.0.apk`. It installs over an older DartLens build with the same signing key and keeps your matches, calibrations and settings.
 2. Open DartLens and allow **Camera** and **Notifications**.
 3. Keep the phone plugged in and mounted so that it sees the whole board.
 
 ## 2. Phone app tour
 
 Five tabs at the bottom: **Home**, **Scan**, **Game**, **Stats**, **Settings**. Diagnostics and Network open from Home or Settings and have a Back button.
+
+### New in 3.1.0
+
+- **Voice caller**: Settings, **Voice caller**. The phone speaks each completed turn (score, 180, no score, bust, checkout and game shot for leg, set and match) with its text-to-speech voice. The LAN website has the same switch under Settings and uses the browser speech voice. If the phone has no speech engine or the voice is off, nothing is said.
+- **DartBot opponent**: in Quick Start (phone) or the new game form (web) pick an X01 mode and switch on **Play against a bot**. Choose a level from 40 to 100 (3-dart average). DartBot is added as the last player, throws its visit at once and plays double-in and double-out like a human. Undo, redo and correction replay the bot turns the same way every time.
+- **Smart checkout**: the checkout hint shows up to three routes. In Settings choose a **Favourite checkout double** (for example D16); the hints use it first when it is reachable. **Checkout table (2-170)** opens the full table in the Game tab and on the web Game screen.
+- **Shanghai**: new party mode on the phone and web. Rounds 1 to 20, three darts at the round number; singles, doubles and triples score. A single, double and triple of the round number in one visit wins at once; after round 20 the highest score wins.
+- **Best and worst doubles**: the Stats tab and web player cards list doubles by target (D1 to D20 and bull) with hit rates, and show your best and worst three. Double attempts with at least two tries are preferred.
 
 ### Home (dashboard)
 
@@ -22,25 +30,28 @@ Five tabs at the bottom: **Home**, **Scan**, **Game**, **Stats**, **Settings**. 
 
 ### Scan
 
-- Camera preview with an overlay for detected darts, candidate darts, manual points and the framing guide. The framing ring is red until the camera position is good, then green.
-- **Auto-calibrate**: finds the board outline, centre, rings, segments and orientation, shows the detected geometry on the live feed and reports a quality score. Confirm or discard. Low confidence asks for manual correction instead of applying a bad calibration.
+- Camera preview with an overlay for detected darts, candidate darts, manual points and the auto-fit guide ring. The ring follows the detected board (moves and scales with it) and is red only while the board is too small, cut off or outside the view; it turns green as soon as the board is usable.
+- **Automatic board detect**: on by default (Settings, **Automatic board detect and auto-fit**). Point the camera at the board; it does not need to be centred. The board is found, the ring fits it and the calibration is applied after two matching frames (quality 0.65 or higher). A weaker but usable detection (0.55 to 0.65) is shown as a card that you can confirm; one frame never applies. A manual Auto-calibrate candidate is never overwritten by auto-detect.
+- **Auto-calibrate**: runs one explicit scan of the board outline, centre, rings, segments and orientation, shows the detected geometry on the live feed and reports a quality score. Confirm or discard. Low confidence asks for manual correction instead of applying a bad calibration.
 - **Manual 5-point calibration**: tap bull, D20, D6, D3 and D11 on the preview.
 - **Lens distortion**: sliders for Brown k1 and k2. Distortion is manual only; there is no automatic estimate.
 - **Needs review**: darts with low confidence are listed with score, confidence and boundary distance. Choose **Accept**, **Correct** (enter the real score) or **Reject**.
-- **Remove a dart**: darts leaving the board are tracked and removed automatically; a dart hidden behind another dart is reported when it becomes visible and marked as recovered.
-- **Profiles**: save several calibration profiles and switch between them. A camera movement check warns when the phone moved and needs recalibration.
+- **Tracking**: a resting dart settles quickly, then stays still (low jitter). A dart that disappears for a few frames keeps its track. Two darts in neighbouring beds (for example S20 and S1) are tracked separately. A dart hidden behind another dart is reported when it becomes visible and marked as recovered.
+- **Remove a dart**: darts leaving the board are tracked and removed automatically. When one dart is pulled out of an overlapping cluster, only that dart is removed; the remaining darts stay tracked and scored.
+- **Profiles**: save several calibration profiles and switch between them. A camera movement check pauses scoring when the phone moved; the guide ring turns red and the app looks for the board again in the background. When the board is found again (after about 1 s of steady view), the new calibration is applied automatically. A manual Auto-calibrate candidate is left alone.
 
 ### Game
 
 - Start a match with 1 to 4 players, custom names, custom starting score for Custom X01, double-in, double-out, master-out, and legs / sets to win.
-- Scoreboard for every mode, Cricket marks, checkout suggestions, active player highlight, animated score changes and optional sounds.
+- **DartBot**: in Quick Start pick an X01 mode, switch on **Play against a bot** and choose a level (40 to 100 average). DartBot is added as the last player and throws its whole visit after yours. Undo, redo and correction replay the same bot turns.
+- Scoreboard for every mode, Cricket marks, up to three checkout routes (favourite double first), an expandable **Checkout table (2-170)**, active player highlight, animated score changes and optional sounds.
 - Controls: **Undo**, **Redo**, **Correct** last throw, **End match**, and a manual keypad (single, double, triple, bull, miss) that works with the camera off.
 - Practice mode: Around the Clock, target doubles, target triples, bullseye, random target; Checkout Practice; Bob's 27. Progress and accuracy are recorded per drill.
 
 ### Stats
 
 - Filters: date range, game mode, player, match. A second player can be selected for **Compare**.
-- Career cards: matches, darts, three-dart average, first-nine average, checkout percentage, highest checkout, 180s, 140+, 100+, win rate, double accuracy.
+- Career cards: matches, darts, three-dart average, first-nine average, checkout percentage, highest checkout, 180s, 140+, 100+, win rate, double accuracy, and **best / worst doubles** by target (D1 to D20 and bull).
 - Charts: scoring distribution bars and performance history line charts, built from recorded throws only.
 - **History**: all matches with mode, players, result and date; open a match to see its throws.
 
@@ -54,8 +65,9 @@ Start or stop the LAN server, show the join URL and QR code, see connected devic
 
 ### Settings
 
-- Appearance: theme (System, Light, Dark), accent colour (six choices, red default), interface density (Compact, Comfortable), animations on/off, sounds on/off.
-- Camera and scanner: camera (back / front), processing width (480 / 640 / 800 px), scanner sensitivity, auto-accept confidence threshold, boundary guard, camera movement check, keep screen on, framing guide.
+- Appearance and feedback: theme (System, Light, Dark), accent colour (six choices, red default), interface density (Compact, Comfortable), animations on/off, sounds on/off, **Voice caller** on/off (off by default).
+- Game: **Favourite checkout double** (None, D1 to D20, Bull). Checkout routes that finish on it are shown first.
+- Camera and scanner: camera (back / front), processing width (480 / 640 / 800 px), scanner sensitivity, auto-accept confidence threshold, boundary guard, camera movement check, keep screen on, camera guide ring (auto-fit), automatic board detect and auto-fit.
 - Network: port and admin PIN.
 - Privacy: data retained on the phone only, nothing sent to any server.
 - **Backup and restore**: export a full backup file (calibrations, matches, throws, devices, settings where applicable) or copy the backup JSON to the clipboard; restore from a file or pasted JSON.
@@ -63,12 +75,12 @@ Start or stop the LAN server, show the join URL and QR code, see connected devic
 
 ## 3. Calibration
 
-1. Mount the phone so it sees the whole board.
-2. On **Scan**, press **Start camera**. Move the phone until the framing ring is green.
-3. Press **Auto-calibrate**. The detected outline, rings and spokes are drawn over the camera feed. Check the quality score: above 0.55 is OK, below that use manual correction.
-4. Press **Confirm**. If the board is detected badly, press **Discard** and calibrate by tapping bull, D20, D6, D3, D11.
+1. Mount the phone so it sees the whole board. It does not have to be centred in the picture.
+2. On **Scan**, press **Start camera**. The guide ring fits itself to the detected board and turns green when the board is usable. Move the phone back if the ring stays red (`Move the camera back` / `Move the camera closer`).
+3. With **Automatic board detect** on (default), the board is calibrated automatically after two matching frames. No centring and no button press are needed. When the camera is moved later, the app pauses scoring and looks for the board again automatically.
+4. To check the fit yourself, press **Auto-calibrate**: the detected outline, rings and spokes are drawn over the camera feed. Check the quality score: above 0.55 is OK, below that use manual correction. Press **Confirm**, or **Discard** and calibrate by tapping bull, D20, D6, D3, D11.
 5. If you use a wide-angle or macro lens and darts near the board edge look shifted, adjust k1 (and k2) in the distortion sliders until test darts land right.
-6. If the phone moves, the app pauses scoring, shows a warning and asks to recalibrate or restore the view.
+6. If the phone moves, the app pauses scoring, shows a warning and looks for the board again. Restore the view or wait for the automatic calibration; a manual calibration is still available.
 
 ## 4. Scanning and the review flow
 
@@ -89,12 +101,13 @@ Start or stop the LAN server, show the join URL and QR code, see connected devic
 | Bob's 27 | Start on 27. Each visit goes for D1, D2 ... D20; hits add their value, a miss loses 27. |
 | Practice | Around the Clock, target doubles, target triples, bullseye, random target. Hits and accuracy per drill are saved. |
 | Checkout Practice | Random or chosen 3-dart finishes; checks against the checkout table with double-out rules. |
+| Shanghai | Rounds 1 to 20, three darts at the round number; singles, doubles and triples score. A single, double and triple of the round number in one visit wins at once. Otherwise the highest total after round 20 wins. |
 
 Legs and sets: set how many legs win a set and how many sets win the match. Turn order, bust detection, undo, redo, correction and resume are handled for all modes.
 
 ## 6. Statistics
 
-Only recorded matches and throws are counted. Filters (date, mode, player, match) apply to every card and chart. First-nine average uses the first three visits of each leg. Checkout percentage counts successful checkout visits against visits that started on a finishable score. Double accuracy counts double hits against double attempts. Player comparison shows two players side by side for the chosen filter.
+Only recorded matches and throws are counted. Filters (date, mode, player, match) apply to every card and chart. First-nine average uses the first three visits of each leg. Checkout percentage counts successful checkout visits against visits that started on a finishable score. Double accuracy counts double hits against double attempts. Best and worst doubles list the three strongest and three weakest double targets (at least two attempts preferred). Player comparison shows two players side by side for the chosen filter.
 
 ## 7. LAN website
 
@@ -102,17 +115,20 @@ Only recorded matches and throws are counted. Filters (date, mode, player, match
 2. On another phone, tablet or PC in the same Wi-Fi, scan the QR code on the phone or open the shown URL (for example `http://192.168.1.20:8080`). No app is needed.
 3. Enter a player name to join. Guests can be allowed to score or only to view; the host can change this per device, or remove a device.
 4. The scoreboard updates in real time over WebSocket. If the connection drops, the page reconnects automatically and shows a connection quality indicator.
-5. The web app offers Live (camera snapshot with overlay, game and keypad), Scoreboard, History, Stats, Calibration, Devices, Diagnostics, Benchmark and Settings.
+5. The web app offers Live (camera snapshot with overlay, game and keypad), Scoreboard, History, Stats, Calibration, Devices, Diagnostics, Benchmark and Settings. The Game tab has the three checkout routes, the checkout table, the bot option for new X01 games and Shanghai; Stats shows best and worst doubles. Settings has **Voice caller** (uses the browser speech voice) and **Favourite checkout double**.
 
 Host controls need the admin PIN if one is set. Clear error messages tell you when the server is off, the PIN is wrong, the device was removed or the connection is lost.
 
 ## 8. Troubleshooting
 
 - **No camera picture**: close other camera apps, check the Camera permission, restart the Scan tab.
-- **Framing ring stays red**: the board is cut off or too small. Move the phone back or tilt it.
+- **Guide ring stays red**: the board is cut off, too small or outside the view. The message under the ring tells you which way to move the phone.
+- **Board not found automatically**: check that the whole outer double ring is visible and not washed out by light; the ring must be red and green in the picture. Use **Auto-calibrate** once, or place the five markers by hand.
+- **Dart pulled out of a cluster is not removed**: keep the camera steady and make sure nothing covers the spot; correction by hand is always possible. Pull-out removal is tested with three overlapping darts.
 - **Calibration quality low**: avoid reflections, make sure the whole board is visible, use manual 5-point calibration.
 - **Darts land in the wrong bed**: recalibrate, check the distortion sliders with darts on known numbers, or correct the throw by hand (Correction is remembered in history).
 - **Scores missing**: look in **Needs review**; the dart may be waiting because of low confidence.
+- **Voice caller is silent**: check that **Voice caller** is on, the phone has a text-to-speech engine and the media volume is up. On the web, the browser must support speech synthesis and the host must enable the setting.
 - **Other device cannot connect**: both devices must be in the same Wi-Fi; a guest network may block device-to-device traffic.
 - **App gets warm**: lower processing width to 480 px or 640 px; the app uses adaptive processing and never lowers accuracy settings silently.
 

@@ -38,8 +38,9 @@ test('web-core: text escaping and number formatting', () => {
 });
 
 test('web-core: modes, drills and segment labels', () => {
-  assert.equal(C.MODES.length, 11);
-  assert.deepEqual(C.MODES.map(m => m.id), ['X01_501', 'X01_301', 'X01_701', 'X01_1001', 'X01_CUSTOM', 'CRICKET', 'COUNT_UP', 'AROUND_THE_CLOCK', 'PRACTICE', 'CHECKOUT_PRACTICE', 'BOBS_27']);
+  assert.equal(C.MODES.length, 12);
+  assert.deepEqual(C.MODES.map(m => m.id), ['X01_501', 'X01_301', 'X01_701', 'X01_1001', 'X01_CUSTOM', 'CRICKET', 'COUNT_UP', 'AROUND_THE_CLOCK', 'PRACTICE', 'CHECKOUT_PRACTICE', 'BOBS_27', 'SHANGHAI']);
+  assert.equal(C.modeLabel('SHANGHAI'), 'Shanghai');
   assert.equal(C.modeLabel('BOBS_27'), "Bob's 27");
   assert.equal(C.modeLabel('UNKNOWN'), 'UNKNOWN');
   assert.equal(C.modeIsX01('X01_701'), true);
@@ -146,7 +147,44 @@ test('web-core: player display text for every mode', () => {
   assert.equal(C.playerBigText({ mode: 'BOBS_27' }, { score: 0, eliminated: true }), 'OUT');
   assert.equal(C.playerBigText({ mode: 'CHECKOUT_PRACTICE' }, { score: 167 }), '167');
   assert.equal(C.playerBigText({ mode: 'COUNT_UP' }, { score: 540 }), '540');
+  assert.equal(C.playerBigText({ mode: 'SHANGHAI' }, { score: 78 }), '78');
+  assert.match(C.playerSubText({ mode: 'SHANGHAI', turnNumber: 4 }, { score: 78, dartsThrown: 9 }), /Round 4 of 20/);
   assert.equal(C.playerBigText(null, null), '-');
+});
+
+test('web-core: voice caller lines and doubles leaders', () => {
+  assert.equal(C.numberWords(180), 'one hundred and eighty');
+  assert.equal(C.numberWords(100), 'one hundred');
+  assert.equal(C.numberWords(101), 'one hundred and one');
+  assert.equal(C.numberWords(57), 'fifty seven');
+  assert.equal(C.numberWords(0), 'zero');
+  assert.equal(C.callerLine({ scored: 180, darts: 3 }), 'One hundred and eighty');
+  assert.equal(C.callerLine({ scored: 60, darts: 3 }), 'Sixty');
+  assert.equal(C.callerLine({ scored: 0, darts: 3 }), 'No score');
+  assert.equal(C.callerLine({ scored: 20, darts: 2, bust: true }), 'Bust');
+  assert.equal(C.callerLine({ scored: 40, darts: 1, checkout: true }), 'Game shot');
+  assert.equal(C.callerLine({ scored: 40, darts: 3, checkout: true, legWon: true }), 'Game shot and the leg');
+  assert.equal(C.callerLine({ scored: 40, darts: 3, checkout: true, setWon: true }), 'Game shot and the set');
+  assert.equal(C.callerLine({ scored: 40, darts: 3, checkout: true, matchWon: true }), 'Game shot and the match');
+  assert.equal(C.callerLine(null), '');
+  assert.equal(C.callerLine({ scored: 0, darts: 0 }), '');
+  assert.equal(C.doubleLabel(16), 'D16');
+  assert.equal(C.doubleLabel(25), 'Bull');
+  const targets = [
+    { target: 20, attempts: 8, hits: 6, percent: 75 },
+    { target: 16, attempts: 2, hits: 0, percent: 0 },
+    { target: 1, attempts: 1, hits: 1, percent: 100 },
+    { target: 25, attempts: 4, hits: 1, percent: 25 }
+  ];
+  const lead = C.doubleLeaders(targets, 2);
+  // D1 has only one attempt, so it is left out when targets with 2+ attempts exist.
+  assert.deepEqual(lead.best.map(d => C.doubleLabel(d.target)), ['D20', 'Bull', 'D16']);
+  assert.deepEqual(lead.worst.map(d => C.doubleLabel(d.target)), ['D16', 'Bull', 'D20']);
+  assert.equal(lead.count, 4);
+  const fallback = C.doubleLeaders([{ target: 1, attempts: 1, hits: 1, percent: 100 }], 2);
+  assert.equal(fallback.best.length, 1);
+  assert.equal(C.doubleLeaders([], 2).count, 0);
+  assert.equal(C.doubleLeaders(null, 2).best.length, 0);
 });
 
 test('web-core: stats filters become query strings and comparison rows', () => {

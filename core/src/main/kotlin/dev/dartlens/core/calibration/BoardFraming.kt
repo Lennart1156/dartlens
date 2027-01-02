@@ -1,9 +1,9 @@
 package dev.dartlens.core.calibration
 
+import dev.dartlens.core.geometry.BoardDimensions
 import dev.dartlens.core.geometry.BoardModel
 import dev.dartlens.core.image.ImageOps
 import dev.dartlens.core.image.ScanFrame
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -17,10 +17,13 @@ import kotlin.math.roundToInt
  * (calibration homography) plus the camera shift detector after calibration.
  *
  *  - [scan] is cheap and runs a few times per second while the camera is on and no calibration
- *    is active. It checks that a board-like red/green ring is fully in view, centred, large
- *    enough and not seen at a very steep angle.
+ *    is active. It checks that a board-like red/green ring is fully in view, large enough and
+ *    not seen at a very steep angle. The guide ring is auto-fitted: its centre and its two
+ *    radii follow the detected board wherever it is in the frame, so the board does not need
+ *    to be centred by hand.
  *  - [forCalibration] checks an active calibration against the live frame: the calibrated
- *    board must still fit in the frame and the camera must not have moved.
+ *    board must still fit in the frame and the camera must not have moved. The fitted ring is
+ *    taken from the calibration homography.
  */
 object BoardFraming {
 
@@ -32,7 +35,13 @@ object BoardFraming {
         val code: String,
         val message: String,
         val centerX: Double = 0.5,
-        val centerY: Double = 0.5
+        val centerY: Double = 0.5,
+        /** Auto-fitted scoring ring around the detected board, normalised to the frame width. */
+        val radiusX: Double = 0.0,
+        /** Auto-fitted scoring ring around the detected board, normalised to the frame height. */
+        val radiusY: Double = 0.0,
+        /** True when [centerX], [centerY], [radiusX] and [radiusY] describe a detected board ring. */
+        val fitted: Boolean = false
     )
 
     fun cameraOff(): Guide = Guide(false, "camera_off", "Camera is off")
@@ -133,33 +142,29 @@ object BoardFraming {
         val shortSide = min(w, h).toDouble()
         val sizeFrac = max(bwPx, bhPx) / shortSide
         val aspect = min(bwPx, bhPx) / max(bwPx, bhPx)
+        // Auto-fit ring: the guide circle moves and scales with the detected double ring. The board
+        // can sit anywhere in the frame; it does not need to be centred by hand.
+        val rx = (bwPx * 0.5 * FIT_MARGIN) / w
+        val ry = (bhPx * 0.5 * FIT_MARGIN) / h
 
         val cutLeft = bestLeft <= 0
         val cutRight = bestRight >= w - 1
         val cutTop = bestTop <= 0
         val cutBottom = bestBottom >= h - 1
-        val dxPx = (cx - 0.5) * w
-        val dyPx = (cy - 0.5) * h
-        val tolPx = 0.10 * shortSide
-        val dir = when {
-            abs(dxPx) <= tolPx && abs(dyPx) <= tolPx -> null
-            abs(dxPx) >= abs(dyPx) -> if (dxPx < 0) "left" else "right"
-            else -> if (dyPx < 0) "up" else "down"
-        }
 
         if (cutLeft || cutRight || cutTop || cutBottom) {
-            return Guide(false, "cut_off", "Move the camera back. The board is cut off.", cx, cy)
+            return Guide(false, "cut_off", "Move the camera back. The board is cut off.", cx, cy, rx, ry, fitted = true)
         }
-        if (sizeFrac < 0.42) return Guide(false, "too_far", "Move the camera closer to the board.", cx, cy)
-        if (dir != null) return Guide(false, "move_$dir", "Move the camera $dir to centre the board.", cx, cy)
-        if (aspect < 0.45) return Guide(false, "angled", "Turn the camera to face the board.", cx, cy)
-        return Guide(true, "board_ok", "Board in view. Ready to calibrate.", cx, cy)
+        if (sizeFrac < 0.42) return Guide(false, "too_far", "Move the camera closer to the board.", cx, cy, rx, ry, fitted = true)
+        if (aspect < 0.45) return Guide(false, "angled", "Turn the camera to face the board.", cx, cy, rx, ry, fitted = true)
+        return Guide(true, "board_ok", "Board detected and fitted.", cx, cy, rx, ry, fitted = true)
     }
 
     /**
      * Post-calibration check: is the camera still in the position that was calibrated?
      * The board outline (doubles plus a small margin) must be inside the frame with a border
      * of free space, the camera must not have moved and the calibration must be good enough.
+     * The fitted ring is taken from the calibration homography.
      */
     fun forCalibration(
         cal: CameraCalibration,
@@ -187,7 +192,11 @@ object BoardFraming {
             val ny = p.y / height
             if (nx < 0.015 || nx > 0.985 || ny < 0.02 || ny > 0.98) { inside = false; break }
         }
-        if (inside) return Guide(true, "ok", "Camera position OK", cx, cy)
+        val fit = fittedRing(cal, width, height)
+        if (inside) {
+            return if (fit != null) Guide(true, "ok", "Board fitted", fit[0], fit[1], fit[2], fit[3], fitted = true)
+            else Guide(true, "ok", "Camera position OK", cx, cy)
+        }
         val dx = cx - 0.5
         val dy = cy - 0.5
         val message = when {
@@ -199,6 +208,36 @@ object BoardFraming {
         }
         return Guide(false, "out_of_frame", message, cx, cy)
     }
+
+    /**
+     * Bounding box of the projected double ring in normalised frame units, padded by [FIT_MARGIN]:
+     * [centerX, centerY, radiusX, radiusY]. Returns null for a degenerate calibration.
+     */
+    private fun fittedRing(cal: CameraCalibration, width: Int, height: Int): DoubleArray? {
+        if (width <= 0 || height <= 0) return null
+        val h = cal.homographyFor(width, height)
+        var minX = Double.MAX_VALUE; var maxX = -Double.MAX_VALUE
+        var minY = Double.MAX_VALUE; var maxY = -Double.MAX_VALUE
+        for (k in 0 until 72) {
+            val p = h.map(BoardModel.pointAt(BoardDimensions.DOUBLE_OUTER_RADIUS, k * 5.0))
+            if (!p.x.isFinite() || !p.y.isFinite()) return null
+            if (p.x < minX) minX = p.x
+            if (p.x > maxX) maxX = p.x
+            if (p.y < minY) minY = p.y
+            if (p.y > maxY) maxY = p.y
+        }
+        val spanX = maxX - minX
+        val spanY = maxY - minY
+        if (!(spanX > 1.0) || !(spanY > 1.0)) return null
+        val ccx = (minX + maxX) * 0.5 / width
+        val ccy = (minY + maxY) * 0.5 / height
+        val rx = (spanX * 0.5 * FIT_MARGIN) / width
+        val ry = (spanY * 0.5 * FIT_MARGIN) / height
+        return doubleArrayOf(ccx, ccy, rx, ry)
+    }
+
+    /** Padding of the fitted ring around the outer edge of the double ring. */
+    private const val FIT_MARGIN = 1.10
 
     private fun dilate(mask: BooleanArray, w: Int, h: Int, radius: Int): BooleanArray {
         if (radius <= 0) return mask

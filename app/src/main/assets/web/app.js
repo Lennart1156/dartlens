@@ -47,7 +47,8 @@
     lastScores: {},
     lastQrUrl: '',
     previews: {},
-    statsOptionsKey: ''
+    statsOptionsKey: '',
+    lastSpokenTurn: null
   };
 
   // ---------------------------------------------------------------- basics
@@ -127,6 +128,18 @@
     } catch (e) { }
   }
 
+  // ---------------------------------------------------------------- voice caller
+  function voiceCallerEnabled() { return hostInfo().voiceCaller === true; }
+  function speak(text) {
+    if (!voiceCallerEnabled() || !text) return;
+    try {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-GB'; u.rate = 0.95; u.pitch = 1;
+      window.speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+
   // ---------------------------------------------------------------- theme, accent, density
   function applyVisuals(host) {
     var h = host || hostInfo();
@@ -170,10 +183,13 @@
     var densBtns = document.querySelectorAll('[data-action="set-density"]');
     Array.prototype.forEach.call(densBtns, function (b) { b.classList.toggle('active', b.getAttribute('data-value') === dens); });
     if ($('setSound')) $('setSound').checked = host.soundEnabled !== false;
+    if ($('setVoiceCaller') && document.activeElement !== $('setVoiceCaller')) $('setVoiceCaller').checked = host.voiceCaller === true;
+    if ($('setFavouriteDouble') && document.activeElement !== $('setFavouriteDouble')) $('setFavouriteDouble').value = String(Number(host.favouriteDouble) || 0);
     if ($('setAnimations')) $('setAnimations').checked = host.animationsEnabled !== false;
     if ($('setStoreEval')) $('setStoreEval').checked = host.storeEvaluations !== false;
     if (!host || Object.keys(host).length === 0) return;
     if ($('setShowGuide') && document.activeElement !== $('setShowGuide')) $('setShowGuide').checked = host.showGuide !== false;
+    if ($('setAutoDetect') && document.activeElement !== $('setAutoDetect')) $('setAutoDetect').checked = host.autoDetect !== false;
     setIfIdle('setCameraLens', host.cameraLens === 'front' ? 'front' : 'back');
     setIfIdle('setWidth', String(host.processingWidth || 640));
     var sens = Math.round((Number(host.scannerSensitivity) || 1) * 100);
@@ -423,6 +439,14 @@
         playSound('score');
       }
     }
+    // Voice caller: say each newly completed turn once (human and bot).
+    if (ng && ng.lastTurn) {
+      var turnKey = ng.id + ':' + ng.lastTurn.index;
+      if (pg && pg.id === ng.id && ui.lastSpokenTurn !== turnKey) speak(C.callerLine(ng.lastTurn));
+      ui.lastSpokenTurn = turnKey;
+    } else if (ng) {
+      ui.lastSpokenTurn = null;
+    }
   }
 
   // ---------------------------------------------------------------- previews and overlay
@@ -533,16 +557,20 @@
     var bad = cssVar('--bad') || '#e5484d';
     var info = cssVar('--info') || '#5b9cf6';
 
-    // Camera position ring around the guide centre.
+    // Auto-fitted guide ring: follows the detected board wherever it is in the view.
     if (sc.scanning && hostInfo().showGuide !== false) {
       var gx = (C.clamp(Number(sc.guideCenterX) || 0.5, 0, 1)) * W;
       var gy = (C.clamp(Number(sc.guideCenterY) || 0.5, 0, 1)) * H;
-      var gr = Math.min(W, H) * 0.36;
+      var fitted = sc.guideFitted && Number(sc.guideRadiusX) > 0 && Number(sc.guideRadiusY) > 0;
+      var rx = fitted ? Number(sc.guideRadiusX) * W : Math.min(W, H) * 0.36;
+      var ry = fitted ? Number(sc.guideRadiusY) * H : rx;
       ctx.save();
       ctx.lineWidth = 3;
       ctx.strokeStyle = sc.guideOk ? accent : bad;
       ctx.globalAlpha = sc.guideOk ? 0.85 : 0.55 + 0.35 * Math.abs(Math.sin(Date.now() / 520));
-      ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      if (fitted && ctx.ellipse) ctx.ellipse(gx, gy, rx, ry, 0, 0, Math.PI * 2); else ctx.arc(gx, gy, rx, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -911,6 +939,12 @@
           '<label class="field" data-group="custom"><span>Starting score (2-2000)</span><input type="number" name="startScore" min="2" max="2000" value="501"></label>' +
           '<div class="qf-checks"><label class="inline-check"><input type="checkbox" name="doubleIn"> Double in (open on a double)</label></div>' +
         '</div>' +
+        '<div class="qf-row">' +
+          '<div class="qf-checks"><label class="inline-check"><input type="checkbox" name="botOn"> Play against a bot (DartBot)</label></div>' +
+          '<label class="field"><span>Bot level (3-dart average)</span><select name="botAvg">' +
+            [40, 50, 60, 70, 80, 90, 100].map(function (a) { return '<option value="' + a + '"' + (a === 60 ? ' selected' : '') + '>' + a + ' avg</option>'; }).join('') +
+          '</select></label>' +
+        '</div>' +
       '</div>' +
       '<div class="qf-group" data-group="countup"><label class="field"><span>Rounds</span><input type="number" name="countRounds" min="1" max="50" value="8"></label></div>' +
       '<div class="qf-group" data-group="atc">' +
@@ -972,6 +1006,7 @@
       body.legsToWin = parseInt(val('legs'), 10) || 1;
       body.setsToWin = parseInt(val('sets'), 10) || 1;
       if (mode === 'X01_CUSTOM') body.startScore = parseInt(val('startScore'), 10) || 501;
+      if (chk('botOn')) body.botAverage = parseInt(val('botAvg'), 10) || 60;
     } else if (mode === 'COUNT_UP') {
       body.countUpRounds = parseInt(val('countRounds'), 10) || 8;
     } else if (mode === 'AROUND_THE_CLOCK') {
@@ -1053,8 +1088,9 @@
         kvRow('Processing', sc.scanning ? C.formatMs(sc.lastProcessMs) : '-') +
         kvRow('Resolution', sc.frameWidth && sc.frameHeight ? sc.frameWidth + ' x ' + sc.frameHeight : '-') +
         kvRow('Calibration', sc.calibrated ? (sc.calibrationName || 'Calibrated') + ' (' + C.formatPct(sc.calibrationQuality) + ')' : 'Not calibrated') +
+        kvRow('Auto-detect', sc.autoDetect === false ? 'Off' : (sc.calibrated ? 'On' : (sc.autoDetecting ? 'Searching for the board' : 'On'))) +
         kvRow('Last event', sc.lastEvent || '-');
-      if (sc.cameraMoved) body += '<div class="warning-row mt10">Camera moved: detections are paused until the view is restored or the board is recalibrated.</div>';
+      if (sc.cameraMoved) body += '<div class="warning-row mt10">Camera moved: detections are paused until the view is restored, or the board is found again automatically.</div>';
       return widgetShell(id, 'Scanner status', body);
     }
     if (id === 'calibration') {
@@ -1066,7 +1102,8 @@
         '<div class="mt10">' + kvRow('Profile', sc.calibrationName || '-') +
         kvRow('Lens distortion', 'k1 ' + C.formatNum(sc.distortionK1, 2) + ' \u00b7 k2 ' + C.formatNum(sc.distortionK2, 2)) +
         kvRow('Camera match', C.formatPct(sc.cameraCorrelation)) + '</div>';
-      if (sc.cameraMoved) body += '<div class="warning-row mt10">Camera moved. Recalibrate before scoring.</div>';
+      if (sc.cameraMoved) body += '<div class="warning-row mt10">Camera moved. Put the camera back or wait: the board is found and fitted again automatically.</div>';
+      if (!sc.calibrated && sc.autoDetect !== false && sc.autoDetecting) body += '<div class="warning-row mt10">Searching for the board automatically (no centring needed).</div>';
       if (sc.calCandidate) body += '<div class="warning-row mt10">Detected board waiting for confirmation (quality ' + C.formatPct(sc.calCandidate.quality) + ').</div>';
       body += '<div class="row wrap gap8 mt10"><button type="button" class="btn sm" data-action="open-tab" data-tab="calibration">Open calibration</button></div>';
       return widgetShell(id, 'Calibration status', body);
@@ -1253,10 +1290,20 @@
     return html + '</div>';
   }
   function checkoutBoxHtml(g) {
-    if (!g || !g.checkout || !g.checkout.length) return '';
+    var routes = (g && g.checkoutRoutes && g.checkoutRoutes.length) ? g.checkoutRoutes : (g && g.checkout && g.checkout.length ? [g.checkout] : []);
+    if (!g || !routes.length) return '';
     var cur = g.players && g.players[g.currentPlayer] ? g.players[g.currentPlayer] : null;
-    return '<div class="checkout-box"><div><div class="co-label">Checkout opportunity</div><div class="co-route">' + esc(C.checkoutText(g.checkout)) + '</div></div>' +
+    var alt = routes.slice(1).map(function (r) { return C.checkoutText(r); }).join('  \u00b7  ');
+    return '<div class="checkout-box"><div><div class="co-label">Checkout opportunity</div><div class="co-route">' + esc(C.checkoutText(routes[0])) + '</div>' +
+      (alt ? '<div class="co-alt">Also: ' + esc(alt) + '</div>' : '') + '</div>' +
       '<div class="co-score">' + esc(cur ? cur.name : '') + ' \u00b7 ' + esc(cur ? String(cur.score) : '') + ' left</div></div>';
+  }
+  function checkoutTableHtml(g) {
+    var rows = g.checkoutTable || [];
+    if (!rows.length) return '';
+    return '<details class="checkout-table mt10"><summary>Checkout table (2-170)</summary><div class="ct-grid">' +
+      rows.map(function (r) { return '<div class="ct-row"><b>' + esc(String(r.score)) + '</b> ' + esc(r.route || '-') + '</div>'; }).join('') +
+      '</div></details>';
   }
   function gameMiniHtml() {
     var g = S.game;
@@ -1281,7 +1328,7 @@
     if (warnBox) {
       var warns = (sc.warnings || []).slice();
       if (sc.cameraMoved) warns.unshift('Camera moved: detections are paused. Restore the camera or recalibrate.');
-      if (!sc.calibrated) warns.unshift('No calibration yet. Use the Calibration tab, or score manually.');
+      if (!sc.calibrated) warns.unshift(sc.autoDetect !== false && sc.autoDetecting ? 'Auto-detect is on: the board is found and fitted automatically wherever it is in the view.' : 'No calibration yet. Use the Calibration tab, or score manually.');
       warnBox.innerHTML = warns.map(function (w) { return '<div class="warning-row">' + esc(w) + '</div>'; }).join('');
     }
     var active = sc.activeDarts || [];
@@ -1297,6 +1344,7 @@
         kvRow('Camera FPS', sc.cameraFps != null ? C.formatNum(sc.cameraFps, 1) : '-') +
         kvRow('Resolution', sc.frameWidth && sc.frameHeight ? sc.frameWidth + ' x ' + sc.frameHeight : '-') +
         kvRow('Calibration', sc.calibrated ? (sc.calibrationName || 'Calibrated') + ' \u00b7 ' + C.formatPct(sc.calibrationQuality) : 'Not calibrated') +
+        kvRow('Auto-detect', sc.autoDetect === false ? 'Off' : (sc.calibrated ? 'On' : (sc.autoDetecting ? 'Searching for the board...' : 'On'))) +
         kvRow('Camera match', C.formatPct(sc.cameraCorrelation)) +
         kvRow('Guide', sc.scanning ? (sc.guideMessage || '-') : 'Camera off') +
         kvRow('Last event', sc.lastEvent || '-');
@@ -1338,6 +1386,9 @@
     }
     if (mode === 'BOBS_27') {
       return '<div class="practice-box"><div class="practice-target"><span class="pt-label">Current double</span><span class="pt-val">' + esc(g.practiceTarget || '-') + '</span></div></div>';
+    }
+    if (mode === 'SHANGHAI') {
+      return '<div class="practice-box"><div class="practice-target"><span class="pt-label">Target</span><span class="pt-val">' + esc(g.practiceTarget || ('Round ' + (g.turnNumber || 1) + ' of 20')) + '</span></div></div>';
     }
     if (mode === 'AROUND_THE_CLOCK') {
       var total = C.atcTargetCount(g.config);
@@ -1409,6 +1460,7 @@
     html += '</div>';
     if (g.mode === 'CRICKET') html += cricketTableHtml(g);
     if (!g.finished) html += checkoutBoxHtml(g);
+    if (C.modeIsX01(g.mode)) html += checkoutTableHtml(g);
     html += modeProgressHtml(g);
     html += '<div class="row wrap gap8 mt10">' +
       '<button type="button" class="btn sm" data-action="game-undo"' + (g.canUndo === false ? ' disabled' : '') + '>Undo</button>' +
@@ -1515,6 +1567,14 @@
       return '<div class="bar-row"><span class="bl">' + esc(C.DISTRIBUTION_BANDS[i]) + '</span><span class="bar"><i style="width:' + Math.round(v / max * 100) + '%"></i></span><span class="bv">' + v + '</span></div>';
     }).join('');
   }
+  function doublesSummaryHtml(targets) {
+    if (!targets || !targets.length) return '';
+    var lead = C.doubleLeaders(targets, 2);
+    function line(d) { return C.doubleLabel(d.target) + ' ' + C.formatNum(d.percent, 0) + '% (' + C.formatInt(d.hits) + '/' + C.formatInt(d.attempts) + ')'; }
+    return '<div class="doubles-summary mt10"><div class="section-title">Doubles by target</div>' +
+      '<div class="hint">Best: <b>' + esc(lead.best.map(line).join(' \u00b7 ')) + '</b></div>' +
+      (lead.worst.length > 1 ? '<div class="hint">Worst: <b>' + esc(lead.worst.map(line).join(' \u00b7 ')) + '</b></div>' : '') + '</div>';
+  }
   function renderCompare() {
     var host = $('statsCompare');
     if (!host) return;
@@ -1585,6 +1645,7 @@
           statTile('Practice accuracy', C.formatPct(p.practiceAccuracy), C.formatInt(p.practiceHits) + ' / ' + C.formatInt(p.practiceAttempts)) +
           statTile('Legs won', C.formatInt(p.legsWon), 'sets ' + C.formatInt(p.setsWon) + ' \u00b7 bulls ' + C.formatInt(p.bulls)) +
           '</div>';
+        html += doublesSummaryHtml(p.doubleTargets);
         html += '<div class="grid cols-2 mt10"><div><div class="section-title">Scoring distribution</div><div class="bars">' + distributionHtml(p.distribution) + '</div></div>' +
           '<div><div class="section-title">Performance history</div><canvas class="chart sm" data-hist-player="' + esc(p.name) + '"></canvas></div></div>';
         var modes = p.byMode || [];
@@ -1726,6 +1787,9 @@
       if (sc.calibrationReport) rows += '<p class="hint mt6">' + esc(sc.calibrationReport) + '</p>';
       if (sc.cameraMoved) rows += '<div class="warning-row mt10">Camera moved: the board left the calibrated view. Put the camera back or recalibrate before scoring.</div>';
       (sc.warnings || []).forEach(function (w) { rows += '<div class="warning-row mt10">' + esc(w) + '</div>'; });
+      if (sc.autoDetect !== false) {
+        rows += '<p class="hint mt6">' + (sc.autoDetecting ? 'Auto-detect is searching for the board. It finds and fits the board anywhere in the view; no centring or button press is needed.' : (sc.calibrated ? 'Auto-detect is on. After a camera move the board is found and fitted again automatically.' : 'Auto-detect is on. Start the camera to find and fit the board automatically.')) + '</p>';
+      }
       status.innerHTML = rows;
     }
     var candHost = $('calCandidate');
@@ -1734,7 +1798,7 @@
       if (!cand) candHost.innerHTML = '';
       else {
         var h = '<div class="subcard"><div class="row wrap gap8">' + (cand.acceptable ? chip('Board detected', 'ok', true) : chip('Confidence too low', 'warn', true)) + chip('Quality ' + C.formatPct(cand.quality), cand.acceptable ? 'ok' : 'warn', true) + '</div>' +
-          '<p class="small mt6">' + esc(cand.acceptable ? 'Check the outline on the preview, then confirm that it is the dartboard.' : (cand.reason || 'Detection confidence is too low.')) + '</p>';
+          '<p class="small mt6">' + esc(!cand.acceptable ? (cand.reason || 'Detection confidence is too low.') : (sc.autoDetect !== false && sc.autoDetecting ? 'The ring fits the board. Confirm now to use it at once, or wait: one more matching frame applies it automatically.' : 'Check the outline on the preview, then confirm that it is the dartboard.')) + '</p>';
         if (cand.notes && cand.notes.length) h += '<p class="hint mt6">' + esc(cand.notes.join('; ')) + '</p>';
         h += '<div class="row wrap gap8 mt10">' + (cand.acceptable ? '<button type="button" class="btn sm primary" data-action="cal-confirm">Confirm board</button>' : '') +
           '<button type="button" class="btn sm" data-action="cal-discard">Discard</button></div></div>';
@@ -2124,7 +2188,15 @@
     var acBody = ac.cameras && ac.cameras.length ? bTbl(['Camera', 'Quality', 'Max board error mm', 'Time ms', 'Dart truth', 'Dart detected', 'Bed correct', 'Notes'], ac.cameras.map(function (c) {
       return [c.camera, C.formatNum(c.quality, 2), C.formatNum(c.maxBoardErrorMm, 2), C.formatNum(c.timeMs, 1), c.dartTruth, c.dartDetected, c.dartBedCorrect ? 'yes' : 'no', c.notes || ''];
     })) : bMissing('Auto calibration');
-    html += bSection('Auto calibration', 'Board detection on three camera poses', acBody);
+    var aq = ac.autoAcquire || {};
+    if (aq.rows && aq.rows.length) {
+      acBody += '<div class="section-title">Automatic acquisition (no centring, no button press)</div>' +
+        '<p class="small">Two matching detections apply the board: ' + C.formatInt(aq.appliedCameras) + ' of ' + C.formatInt(aq.cameras) + ' camera poses, including the off-centre pose. First frame applied: ' + C.formatInt(aq.firstFrameApplied) + ' (must be 0).</p>' +
+        bTbl(['Camera', 'Quality', 'Centre x', 'Centre y', 'First frame applied', 'Applied after 2 frames'], aq.rows.map(function (c) {
+          return [c.camera, C.formatNum(c.quality, 2), C.formatNum(c.centerX, 2), C.formatNum(c.centerY, 2), c.firstFrameApplied ? 'yes' : 'no', c.applied ? 'yes' : 'no'];
+        }));
+    }
+    html += bSection('Auto calibration', 'Board detection on four camera poses (one off-centre)', acBody);
 
     // Multi-view fusion
     var mv = b.multiViewFusion || {};
@@ -2146,6 +2218,15 @@
       ['Remaining scores correct', !!rm.remainingScoresCorrect, rm.remainingScoresCorrect ? 'yes' : 'no'],
       ['All three removed', rm.allThreeRemoved ? 'yes' : 'no', C.formatInt(rm.activeAfterAllRemoved) + ' active at end']
     ]);
+    var trk = md.tracking || {};
+    if (md.tracking) {
+      mdBody += '<div class="section-title">Tracking robustness</div>' + '<div class="kpi-grid">' +
+        kpi('Resting dart jitter (std X / Y)', C.formatNum(trk.jitterStdXmm, 3) + ' / ' + C.formatNum(trk.jitterStdYmm, 3) + ' mm', C.formatInt(trk.jitterFrames) + ' held frames', 'ok') +
+        kpi('Short loss keeps the track', trk.briefLossSameTrack && trk.briefLossExtraLandings === 0 ? 'yes' : 'no', 'new landings ' + C.formatInt(trk.briefLossExtraLandings) + ', removals ' + C.formatInt(trk.briefLossRemovals), trk.briefLossSameTrack ? 'ok' : 'warn') +
+        kpi('Close darts (' + C.formatNum(trk.closeDartGapMm, 0) + ' mm apart)', C.formatInt(trk.closeDartsDetected) + '/2', C.formatInt(trk.closeDartsActive) + ' active', trk.closeDartsDetected === 2 ? 'ok' : 'warn') +
+        kpi('Pull-out from a cluster', trk.clusterRemovedCorrect ? 'only that dart' : 'wrong', C.formatInt(trk.clusterActiveAfterPull) + ' active after, ' + C.formatInt(trk.clusterExtraLandings) + ' new landings', trk.clusterRemovedCorrect ? 'ok' : 'bad') +
+        '</div>';
+    }
     html += bSection('Multiple darts and removal', 'Clustered darts, duplicates and pull-out', mdBody);
 
     // Lens distortion
@@ -2428,6 +2509,17 @@
       playSound('score');
       saveSettings({ soundEnabled: on }, 'appearanceMsg', null).then(function (res) { if (!res.ok && S) applyVisuals(S.host || {}); });
     });
+    if ($('setVoiceCaller')) $('setVoiceCaller').addEventListener('change', function () {
+      var on = $('setVoiceCaller').checked;
+      applyVisuals(hostWith('voiceCaller', on));
+      if (on && S && S.host) S.host.voiceCaller = true;
+      if (on) speak('Voice caller on');
+      saveSettings({ voiceCaller: on }, 'appearanceMsg', null).then(function (res) { if (!res.ok && S) applyVisuals(S.host || {}); });
+    });
+    if ($('setFavouriteDouble')) $('setFavouriteDouble').addEventListener('change', function () {
+      var v = Number($('setFavouriteDouble').value) || 0;
+      saveSettings({ favouriteDouble: v }, 'appearanceMsg', 'Favourite double saved');
+    });
     if ($('setAnimations')) $('setAnimations').addEventListener('change', function () {
       var on = $('setAnimations').checked;
       applyVisuals(hostWith('animationsEnabled', on));
@@ -2445,6 +2537,7 @@
         cameraShiftThreshold: (Number($('setShift') ? $('setShift').value : 92) || 92) / 100,
         scannerSensitivity: (Number($('setSensitivity') ? $('setSensitivity').value : 100) || 100) / 100,
         showGuide: $('setShowGuide') ? $('setShowGuide').checked : true,
+        autoDetect: $('setAutoDetect') ? $('setAutoDetect').checked : true,
         cameraLens: $('setCameraLens') && $('setCameraLens').value === 'front' ? 'front' : 'back'
       };
       saveSettings(payload, 'scannerMsg', 'Scanner options saved').then(function (res) { if (res.ok) { ui.dashData.loadedAt = 0; } });
@@ -2536,8 +2629,9 @@
   function initAbout() {
     var el = $('aboutBox');
     if (!el) return;
-    el.innerHTML = '<p>DartLens 3.0 is an independent dart scanner and scoreboard. It finds the steel tip on the board, maps it to a score with a calibrated homography (with optional lens distortion correction), keeps every detection auditable and never accepts a low-confidence dart without asking you.</p>' +
-      '<ul class="about-list"><li>No model training and no cloud service: mount the phone, point the camera (the ring turns green), run Auto-calibrate, confirm the board and play.</li>' +
+    el.innerHTML = '<p>DartLens 3.1 is an independent dart scanner and scoreboard. It finds the steel tip on the board, maps it to a score with a calibrated homography (with optional lens distortion correction), keeps every detection auditable and never accepts a low-confidence dart without asking you.</p>' +
+      '<ul class="about-list"><li>No model training and no cloud service: mount the phone and point the camera. The board is detected and fitted automatically, the ring turns green and you can play. A manual Auto-calibrate check is still available.</li>' +
+      '<li>New in 3.1: voice caller, play against DartBot, smart checkout routes with a favourite double and a checkout table, Shanghai mode, and best and worst doubles in statistics.</li>' +
       '<li>All data stays on the phone in a local Room database; this page is served by the phone.</li>' +
       '<li>Manual scoring and the game engine work with the camera off.</li>' +
       '<li>Benchmark numbers come from labelled synthetic frames, not from a real camera. See the Benchmark tab.</li></ul>' +

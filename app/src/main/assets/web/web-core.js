@@ -31,7 +31,8 @@
     { id: 'AROUND_THE_CLOCK', label: 'Around the Clock', group: 'other', isX01: false, description: 'Hit 1 to 20 in order, bull last' },
     { id: 'PRACTICE', label: 'Practice', group: 'practice', isX01: false, description: 'Target drills with hits and accuracy' },
     { id: 'CHECKOUT_PRACTICE', label: 'Checkout Practice', group: 'practice', isX01: false, description: 'Check out 3-dart finishes' },
-    { id: 'BOBS_27', label: "Bob's 27", group: 'other', isX01: false, description: "Start on 27, hit each double, lose 27 for a blank visit" }
+    { id: 'BOBS_27', label: "Bob's 27", group: 'other', isX01: false, description: "Start on 27, hit each double, lose 27 for a blank visit" },
+    { id: 'SHANGHAI', label: 'Shanghai', group: 'other', isX01: false, description: 'Hit singles, doubles and triples of 1 to 20; a Shanghai wins at once' }
   ];
   var MODE_MAP = {};
   MODES.forEach(function (m) { MODE_MAP[m.id] = m; });
@@ -226,7 +227,7 @@
     var reasons = [];
     if (!scan.calibrated) {
       score -= 45;
-      reasons.push('The board is not calibrated');
+      reasons.push(scan.autoDetecting ? 'Searching for the board automatically' : 'The board is not calibrated');
     } else if (toNum(scan.calibrationQuality) != null && scan.calibrationQuality < 0.55) {
       score -= 25;
       reasons.push('Calibration quality is low (' + formatPct(scan.calibrationQuality) + ')');
@@ -296,6 +297,7 @@
     var darts = toNum(p.dartsThrown) == null ? 0 : p.dartsThrown;
     var parts = [];
     if (mode === 'CRICKET') parts.push((toNum(p.points) == null ? 0 : p.points) + ' points');
+    if (mode === 'SHANGHAI') parts.push('Round ' + (toNum(g.turnNumber) || 1) + ' of 20');
     parts.push(darts + (darts === 1 ? ' dart' : ' darts'));
     if (cfg.doubleIn && cfg.isX01 !== false && modeIsX01(mode)) parts.push(p.opened === false ? 'needs double in' : 'entered');
     if ((toNum(cfg.setsToWin) || 1) > 1) parts.push('Sets ' + (toNum(p.sets) || 0));
@@ -337,6 +339,51 @@
   function checkoutText(route) {
     if (!route || !route.length) return '';
     return route.join(' ');
+  }
+
+  var CALL_ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  var CALL_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  function numberWords(n) {
+    n = Math.round(Number(n) || 0);
+    if (n < 0) return 'minus ' + numberWords(-n);
+    if (n < 20) return CALL_ONES[n];
+    if (n < 100) {
+      var t = Math.floor(n / 10), r = n % 10;
+      return r === 0 ? CALL_TENS[t] : CALL_TENS[t] + ' ' + CALL_ONES[r];
+    }
+    if (n < 1000) {
+      var h = Math.floor(n / 100), rr = n % 100;
+      return rr === 0 ? CALL_ONES[h] + ' hundred' : CALL_ONES[h] + ' hundred and ' + numberWords(rr);
+    }
+    return String(n);
+  }
+  /** Caller line for one completed turn (same words as the phone voice caller). */
+  function callerLine(t) {
+    if (!t || !((toNum(t.darts) || 0) > 0)) return '';
+    if (t.bust) return 'Bust';
+    if (t.matchWon) return 'Game shot and the match';
+    if (t.setWon) return 'Game shot and the set';
+    if (t.legWon) return 'Game shot and the leg';
+    if (t.checkout) return 'Game shot';
+    var scored = toNum(t.scored) || 0;
+    if (scored === 180 && (toNum(t.darts) || 0) === 3) return 'One hundred and eighty';
+    if (scored === 0) return 'No score';
+    var w = numberWords(scored);
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }
+  function doubleLabel(target) {
+    return Number(target) === 25 ? 'Bull' : 'D' + Number(target);
+  }
+  /** Best and worst double targets. Targets with at least minAttempts are used when any exist. */
+  function doubleLeaders(list, minAttempts) {
+    var arr = (list || []).filter(function (d) { return d && (toNum(d.attempts) || 0) > 0; });
+    var minimum = minAttempts == null ? 2 : minAttempts;
+    var strong = arr.filter(function (d) { return (toNum(d.attempts) || 0) >= minimum; });
+    var use = strong.length ? strong : arr;
+    var sorted = use.slice().sort(function (a, b) {
+      return ((toNum(b.percent) || 0) - (toNum(a.percent) || 0)) || ((toNum(b.hits) || 0) - (toNum(a.hits) || 0)) || String(doubleLabel(a.target)).localeCompare(String(doubleLabel(b.target)));
+    });
+    return { best: sorted.slice(0, 3), worst: sorted.slice(-3).reverse(), count: arr.length };
   }
 
   function dateInputToMs(value, endOfDay) {
@@ -408,7 +455,8 @@
     connectionQuality: connectionQuality, scannerHealth: scannerHealth, atcTargetCount: atcTargetCount,
     playerBigText: playerBigText, playerSubText: playerSubText,
     normalizeSegment: normalizeSegment, isValidSegment: isValidSegment, segmentLabels: segmentLabels, segmentScore: segmentScore,
-    checkoutText: checkoutText, dateInputToMs: dateInputToMs, filterQuery: filterQuery,
+    checkoutText: checkoutText, numberWords: numberWords, callerLine: callerLine, doubleLabel: doubleLabel, doubleLeaders: doubleLeaders,
+    dateInputToMs: dateInputToMs, filterQuery: filterQuery,
     compareStats: compareStats, formatMetric: formatMetric, histAvg: histAvg, histAt: histAt,
     isFiniteNum: isFiniteNum, clamp: clamp
   };

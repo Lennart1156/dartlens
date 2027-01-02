@@ -87,6 +87,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean("show_guide", true)
         set(value) { prefs.edit().putBoolean("show_guide", value).apply() }
 
+    /** Find, fit and calibrate the board automatically while the camera runs. */
+    var autoDetect: Boolean
+        get() = prefs.getBoolean("auto_detect", true)
+        set(value) { prefs.edit().putBoolean("auto_detect", value).apply() }
+
     /** Keep the screen on while the app is open. */
     var keepScreenOn: Boolean
         get() = prefs.getBoolean("keep_screen_on", true)
@@ -120,6 +125,16 @@ class AppSettings(context: Context) {
     var soundEnabled: Boolean
         get() = prefs.getBoolean("sound_enabled", true)
         set(value) { prefs.edit().putBoolean("sound_enabled", value).apply() }
+
+    /** Speak scores, busts, checkouts and game shots with the phone text-to-speech engine. */
+    var voiceCaller: Boolean
+        get() = prefs.getBoolean("voice_caller", false)
+        set(value) { prefs.edit().putBoolean("voice_caller", value).apply() }
+
+    /** Favourite checkout double: 0 = none, 1..20 = Dn, 25 = bull. */
+    var favouriteDouble: Int
+        get() = prefs.getInt("favourite_double", 0)
+        set(value) { prefs.edit().putInt("favourite_double", if (value in 1..20 || value == 25) value else 0).apply() }
 
     var animationsEnabled: Boolean
         get() = prefs.getBoolean("animations_enabled", true)
@@ -158,9 +173,10 @@ class AppSettings(context: Context) {
         "adminPinSet" to (adminPin != null), "guestPermission" to guestPermission, "hostName" to hostName,
         "serverPort" to serverPort, "processingWidth" to processingWidth, "acceptConfidence" to acceptConfidence.toDouble(),
         "boundaryGuardMm" to boundaryGuardMm.toDouble(), "cameraShiftThreshold" to cameraShiftThreshold.toDouble(),
-        "showGuide" to showGuide, "keepScreenOn" to keepScreenOn, "accent" to accent, "theme" to theme,
+        "showGuide" to showGuide, "autoDetect" to autoDetect, "keepScreenOn" to keepScreenOn, "accent" to accent, "theme" to theme,
         "density" to density, "scannerSensitivity" to scannerSensitivity.toDouble(), "cameraLens" to cameraLens,
         "soundEnabled" to soundEnabled, "animationsEnabled" to animationsEnabled, "storeEvaluations" to storeEvaluations,
+        "voiceCaller" to voiceCaller, "favouriteDouble" to favouriteDouble,
         "dashboardWidgets" to dashboardWidgets, "dashboardHidden" to dashboardHidden
     )
 
@@ -178,6 +194,8 @@ class DartLensApp : Application() {
         private set
     lateinit var server: WebServer
         private set
+    lateinit var voice: VoiceCaller
+        private set
 
     /** Whether the user wants the scanner (camera) to run. */
     val scannerEnabled = MutableStateFlow(false)
@@ -194,6 +212,7 @@ class DartLensApp : Application() {
         settings = AppSettings(this)
         coordinator = ScanCoordinator(this)
         server = WebServer(this)
+        voice = VoiceCaller(this)
         serverPort.value = settings.serverPort
     }
 
