@@ -1,0 +1,35 @@
+name: publish-3-0-0
+
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-3-0-0.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch and extract release tree
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/dl.tar.gz "https://tmpfiles.org/dl/1798871288.d0aee2bc49ac86fa/wme5fDdrGmRQ/dartlens-3.0.0-src.tar.gz"
+          echo "ec074200d3f6da21aa7e4d66989efdc05918392d227d1fba5738c9fb938bc925  /tmp/dl.tar.gz" | sha256sum -c -
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          tar -xzf /tmp/dl.tar.gz -C /tmp/extract
+          find /tmp/extract -mindepth 1 -maxdepth 1 -exec cp -a {} . \;
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/publish-3-0-0.yml
+          git add -A
+          git commit -m "DartLens 3.0.0: complete source, docs, site and benchmark" || echo "nothing to commit"
+          git push origin HEAD:main
