@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generatedAt": "2027-01-01T22:56:02.048619862Z",
+    "generatedAt": "2027-01-02T02:21:15.953341789Z",
     "dataKind": "synthetic",
     "note": "Measured by running the real scanner pipeline on frames rendered by SyntheticBoard. Synthetic data only: it does not measure accuracy on real cameras or real boards.",
     "environment": {
@@ -8,27 +8,23 @@
         "os": "Linux",
         "cpus": 4
     },
-    "durationMs": 70542,
+    "durationMs": 62334,
     "allSegments": {
         "total": 63,
         "detected": 63,
         "missed": 0,
-        "correct": 60,
-        "scoreAccuracy": 0.9523809523809523,
+        "correct": 63,
+        "scoreAccuracy": 1.0,
         "extraEvents": 0,
-        "autoAccepted": 57,
-        "autoAcceptedCorrect": 56,
-        "autoAcceptCoverage": 0.9047619047619048,
-        "meanTipErrorMm": 2.24,
-        "medianTipErrorMm": 1.52,
-        "p95TipErrorMm": 4.27,
-        "maxTipErrorMm": 34.51,
-        "meanConfidence": 0.82,
-        "failures": [
-            "T15: got S15 (err 5.5 mm)",
-            "T17: got S17 (err 4.3 mm)",
-            "D20: got S20 (err 34.5 mm)"
-        ]
+        "autoAccepted": 58,
+        "autoAcceptedCorrect": 58,
+        "autoAcceptCoverage": 0.9206349206349206,
+        "meanTipErrorMm": 1.65,
+        "medianTipErrorMm": 1.66,
+        "p95TipErrorMm": 3.09,
+        "maxTipErrorMm": 3.34,
+        "meanConfidence": 0.83,
+        "failures": []
     },
     "nearBoundaries": {
         "total": 8,
@@ -38,13 +34,13 @@
         "notDetected": 0,
         "rows": [
             "0.4mm S20: S20 conf=0.71 auto=false",
-            "0.4mm S1: S20 conf=0.70 auto=false",
-            "1.0mm S20: S20 conf=0.72 auto=false",
+            "0.4mm S1: S20 conf=0.69 auto=false",
+            "1.0mm S20: S20 conf=0.73 auto=false",
             "1.0mm S1: S20 conf=0.66 auto=false",
-            "2.0mm S20: S20 conf=0.76 auto=true",
+            "2.0mm S20: S20 conf=0.77 auto=true",
             "2.0mm S1: S1 conf=0.70 auto=false",
-            "4.0mm S20: S20 conf=0.84 auto=true",
-            "4.0mm S1: S1 conf=0.77 auto=true"
+            "4.0mm S20: S20 conf=0.85 auto=true",
+            "4.0mm S1: S1 conf=0.78 auto=true"
         ]
     },
     "lighting": {
@@ -61,7 +57,7 @@
         "noiseOnlyFrames": 25,
         "noiseOnlyFalseDarts": 0,
         "shadowRows": [
-            "S12: S12@0.66",
+            "S12: S12@0.69",
             "S20: S20@0.92",
             "S10: S10@0.92"
         ]
@@ -92,7 +88,7 @@
                 "camera": 0,
                 "quality": 0.82,
                 "maxBoardErrorMm": 1.66,
-                "timeMs": 96.26,
+                "timeMs": 76.44,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
@@ -103,7 +99,7 @@
                 "camera": 1,
                 "quality": 0.84,
                 "maxBoardErrorMm": 1.56,
-                "timeMs": 72.41,
+                "timeMs": 60.34,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
@@ -114,7 +110,7 @@
                 "camera": 2,
                 "quality": 0.87,
                 "maxBoardErrorMm": 1.46,
-                "timeMs": 63.58,
+                "timeMs": 50.79,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
@@ -135,10 +131,10 @@
     "latency": {
         "frames": 40,
         "resolution": "960x540 -> 640x360 processing",
-        "meanMs": 46.32,
-        "medianMs": 21.36,
-        "p95Ms": 263.25,
-        "maxMs": 282.16,
+        "meanMs": 21.92,
+        "medianMs": 15.73,
+        "p95Ms": 61.85,
+        "maxMs": 67.07,
         "threads": 4
     }
 }

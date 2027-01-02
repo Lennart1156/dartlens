@@ -2,7 +2,7 @@
 
 ## 1. Install
 
-1. Copy `dist/DartLens-1.0.2.apk` to the phone or run `adb install -r dist/DartLens-1.0.2.apk`.
+1. Copy `dist/DartLens-1.0.3.apk` to the phone or run `adb install -r dist/DartLens-1.0.3.apk`.
 2. Open **DartLens**. The phone must run Android 8.0 (API 26) or newer.
 3. Allow **Camera** and **Notifications** when asked. Without Camera the scanner cannot work, but manual scoring and the LAN website still work.
 
@@ -13,7 +13,7 @@ The app has four tabs:
 - **Scan**: LAN server button, camera button, LAN URL and QR code, live preview with the red/green camera position ring and dart overlay, calibration wizard status, calibration buttons, darts on the board, "Needs review" list, event log, game summary.
 - **Game**: new game form, scoreboard, manual keypad (S/D/T for 1-20, 25, BULL, MISS), throw list, undo, correct last throw, end game.
 - **History**: stored games with mode, players, date and state; tap a game to see its scoreboard and throws.
-- **Settings**: host name, LAN port, guest permission, admin PIN, scanner info, reset background, evaluation counters.
+- **Settings**: look and scanner options (accent colour, camera position ring, keep screen on, processing width, auto-accept confidence, boundary guard, camera move check), host name, LAN port, guest permission, admin PIN, scanner status, reset background, evaluation counters, About.
 
 ### Start the scanner
 
@@ -59,7 +59,7 @@ The camera needs to be on for both calibration modes because the calibration bel
 
 ## 4. Scanning and the review flow
 
-- A dart is accepted automatically only when it is stable for several frames and its confidence is at least 0.70 and it is far enough from a segment boundary. Accepted darts go to the game as scanner throws and appear green on the preview.
+- A dart is accepted automatically only when it is stable for several frames, its confidence is at least the auto-accept confidence (default 0.70) and it is farther from a segment boundary than the boundary guard (default 2.5 mm). Both limits can be changed in Settings. Accepted darts go to the game as scanner throws and appear green on the preview.
 - If confidence is lower, the dart goes to **Needs review** (yellow on the preview, marked "low confidence"). It is not scored. Choose:
   - **Accept**: score the detected segment.
   - **Correct...**: pick the right segment; the throw is scored as corrected and the original detection is logged for evaluation.
@@ -104,7 +104,7 @@ Tabs:
 - **Calibration**: profiles (activate / delete), auto-calibration wizard with live red/green camera position ring and Confirm board, manual correction with five points on the snapshot (click the image).
 - **Network**: host address, LAN URLs, QR code, connected devices, permission summary.
 - **Benchmark**: dashboard with the measured numbers from `benchmarks/latest.json` and the synthetic-data warning.
-- **Settings**: host name, guest permission, admin PIN, API overview.
+- **Settings**: look and scanner options (accent colour, camera position ring, processing width 480/640/800 px, auto-accept confidence 55-95 %, boundary guard 1-6 mm, camera move check 85-98 %), host name, guest permission, admin PIN, About, API overview.
 
 The web page reconnects by itself if the connection drops. A toast at the bottom shows results of actions and errors.
 
@@ -125,7 +125,7 @@ The web page reconnects by itself if the connection drops. A toast at the bottom
 - **"Camera moved"** stays on: the camera or the board moved. Put the camera back to the position used at calibration. If the board moved, recalibrate. Reset background after a large change.
 - **Darts are not detected**: check that the board is calibrated, that the background is learned (empty board for a second), that the camera is not marked as moved, and that darts differ clearly from the board in the image. Use Reset background after changing the scene.
 - **Wrong score on a boundary throw**: open Needs review or use Correct last throw. The boundary distance is shown in millimetres with every dart.
-- **The phone screen is off and scanning stops**: keep the notification alive; some vendors stop camera access when the app is force-stopped. Reopen the app and start the camera again.
+- **The phone screen is off and scanning stops**: turn on **Keep screen on** in Settings -> Appearance. Some vendors also stop camera access when the app is force-stopped; reopen the app and start the camera again.
 - **No LAN URL**: connect the phone to Wi-Fi. `127.0.0.1` means only the phone itself can open the page.
 
 ## 9. Privacy

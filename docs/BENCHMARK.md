@@ -10,7 +10,7 @@
 
 **These are synthetic results.** They measure the pipeline against a renderer, not against real cameras, real dartboards, real darts or real lighting. Real-world accuracy, especially tip localization under motion blur and glare, is not known until the app is tested on a real board.
 
-Latest run: 2027-01-01T22:56Z, JVM 17, Linux, 4 CPUs, duration 70.5 s.
+Latest run: 2027-01-02T02:21Z, JVM 17, Linux, 4 CPUs, duration 62.3 s.
 
 ## 2. Latest measured results
 
@@ -20,20 +20,19 @@ Latest run: 2027-01-01T22:56Z, JVM 17, Linux, 4 CPUs, duration 70.5 s.
 | --- | --- |
 | Darts detected | 63 / 63 |
 | Missed darts | 0 |
-| Correct score | 60 / 63 (95.2 %) |
+| Correct score | 63 / 63 (100 %) |
 | Extra (false) dart events | 0 |
-| Auto-accepted | 57 / 63 (90.5 %) |
-| Auto-accepted that were correct | 56 / 57 |
-| Mean tip error | 2.24 mm |
-| Median tip error | 1.52 mm |
-| p95 tip error | 4.27 mm |
-| Max tip error | 34.51 mm |
-| Mean confidence | 0.82 |
+| Auto-accepted | 58 / 63 (92.1 %) |
+| Auto-accepted that were correct | 58 / 58 |
+| Mean tip error | 1.65 mm |
+| Median tip error | 1.66 mm |
+| p95 tip error | 3.09 mm |
+| Max tip error | 3.34 mm |
+| Mean confidence | 0.83 |
 
-Failures in this run:
-- `T15` got `S15`, tip error 5.5 mm
-- `T17` got `S17`, tip error 4.3 mm
-- `D20` got `S20`, tip error 34.5 mm (the tip was not localized well on that dart; it was auto-accepted, which is the one wrong auto-accept)
+Failures in this run: none.
+
+Version 1.0.3 changed the detector in two places: a steel tip/barrel fragment and an edge-on flight fragment now merge (part of the rod partner's width counts as side tolerance), and the steel-tip extension follows the ray toward the vanishing point of the board normal and accepts both brighter and darker pixels than the board. In 1.0.2 the same benchmark had 60/63 (T15 -> S15, T17 -> S17, D20 -> S20 with a 34.5 mm tip error) and one wrong auto-accept.
 
 ### Darts near segment boundaries (8 cases, 0.4 to 4.0 mm from a wire)
 
@@ -119,17 +118,17 @@ The fused estimate is less accurate than the mean of the single views in this te
 | --- | --- |
 | Frames | 40 |
 | Resolution | 960x540 input, 640x360 processing |
-| Mean | 46.32 ms |
-| Median | 21.36 ms |
-| p95 | 263.2 ms |
-| Max | 282.16 ms |
+| Mean | 21.92 ms |
+| Median | 15.73 ms |
+| p95 | 61.85 ms |
+| Max | 67.07 ms |
 | Threads | 4 (desktop JVM) |
 
-This run was on a shared 4-CPU cloud VM, so timings include JIT warm-up, GC and other load; an earlier run on a 2-CPU VM measured mean 41.48 ms, median 23.32 ms, p95 171.0 ms. Latency on a phone is not measured. At 640 px width the pipeline is designed for a few frames per second on modest hardware; the temporal confirmation (3 frames) sets the reaction time.
+This run was on a shared 4-CPU cloud VM, so timings include JIT warm-up, GC and other load; earlier runs varied between mean 21 and 46 ms. Latency on a phone is not measured. At 640 px width the pipeline is designed for a few frames per second on modest hardware; the temporal confirmation (3 frames) sets the reaction time. The processing width option (480/640/800 px) lets the user trade precision for speed.
 
 ## 3. Unit test suite (`:core:test`)
 
-All 37 tests pass. Summary of the scanner scenario test values (seed-driven, so slightly different from the benchmark run):
+All 43 tests pass (0 skipped, 0 failed). Summary of the scanner scenario test values (seed-driven, so slightly different from the benchmark run):
 
 - every scoring segment: 63 darts, 63 detected, all 63 scores correct, 54 auto-accepted, 0 missed, mean tip error 1.70 mm, max 8.91 mm
 - boundary darts: flagged or correct, 0 wrong auto-accepts
@@ -143,8 +142,9 @@ All 37 tests pass. Summary of the scanner scenario test values (seed-driven, so 
 
 ## 4. Known weaknesses and next steps
 
-1. **Tip localization along the dart axis** is the largest error source: T15, T17 and D20 in the benchmark. The tip is estimated from the component shape and the vanishing point of the homography. A real camera with sharp darts and motion blur needs a better tip model (for example a dedicated tip detector and sub-pixel edge fitting) and real labelled photos.
-2. **Auto-accept safety**: the one wrong auto-accept (D20 -> S20, 34.5 mm tip error) shows the confidence gate is not a guarantee. A stricter rule (always review when tip error indicators are high, or when a dart lands within a few millimetres of a wire) is easy to test; the boundary guard already does this for near-wire darts.
+1. **Tip localization in the real world**: the synthetic benchmark now scores all 63 segments with a maximum tip error of 3.34 mm, including the D20 dart with an edge-on flight. Real cameras add motion blur, glare and sharper specular highlights on the steel tip. Those need labelled real photos to tune; no real-camera accuracy is claimed here.
+2. **Auto-calibration boundary**: camera 2 in the synthetic run still has a small angular offset that places a D20 dart on the wire into S20 (the dart is near the boundary and is not auto-accepted). Better angular calibration is the next accuracy gain.
+3. **Auto-accept safety**: on the synthetic run all 58 auto-accepted darts were correct, but the confidence gate is not a guarantee. The boundary guard is adjustable in Settings (default 2.5 mm) and the auto-accept confidence can be raised up to 95 %.
 3. **Hidden darts**: one camera cannot see through a dart. Multi-camera fusion is implemented in `:core`, but the app uses one camera.
 4. **Real-world conditions**: synthetic frames are clean compared with real rooms (glare, moving shadows, dart wobble, board wear, printed number rings, different lighting colour). Everything here needs a real-camera benchmark with labelled throws.
 5. **Latency on phones**: not measured. The processing width setting (default 640) is the main knob.
