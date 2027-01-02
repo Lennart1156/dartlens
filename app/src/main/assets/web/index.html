@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="red" data-density="comfortable" data-anim="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<title>DartLens 3.0 - dart scanner and scoreboard</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/>
+        <circle cx="16" cy="16" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/>
+        <circle cx="16" cy="16" r="1.7" fill="currentColor"/>
+        <path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="currentColor" stroke-width="1.2" opacity=".5"/>
+      </svg>
+      <div class="brand-text"><span class="brand-name">DartLens</span><span class="brand-version">v3.0.0</span></div>
+    </div>
+    <nav class="nav" id="navList" aria-label="Sections">
+      <button type="button" class="nav-btn active" data-tab="dashboard" title="Dashboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Dashboard</span></button>
+      <button type="button" class="nav-btn" data-tab="live" title="Live">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+        <span>Live</span></button>
+      <button type="button" class="nav-btn" data-tab="game" title="Game">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2.8 2.8M14.7 14.7l2.8 2.8M17.5 6.5l-2.8 2.8M9.3 14.7l-2.8 2.8"/></svg>
+        <span>Game</span></button>
+      <button type="button" class="nav-btn" data-tab="stats" title="Stats">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/></svg>
+        <span>Stats</span></button>
+      <button type="button" class="nav-btn" data-tab="history" title="History">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+        <span>History</span></button>
+      <button type="button" class="nav-btn" data-tab="calibration" title="Calibration">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>
+        <span>Calibration</span></button>
+      <button type="button" class="nav-btn" data-tab="network" title="Network">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.5a11 11 0 0 1 15 0M7.8 15a6.5 6.5 0 0 1 8.4 0M10.6 18.2a2.4 2.4 0 0 1 2.8 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+        <span>Network</span></button>
+      <button type="button" class="nav-btn" data-tab="diagnostics" title="Diagnostics">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.2-7 4.2 14 2.4-7H21"/></svg>
+        <span>Diagnostics</span></button>
+      <button type="button" class="nav-btn" data-tab="benchmark" title="Benchmark">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4.2-6.4"/><circle cx="12" cy="18" r="1.4" fill="currentColor"/></svg>
+        <span>Benchmark</span></button>
+      <button type="button" class="nav-btn" data-tab="settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
+        <span>Settings</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="chip" id="chipRole">guest</span>
+      <button type="button" class="btn ghost sm" id="btnAdmin">Admin</button>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="page-head">
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSub">Match night overview</p>
+      </div>
+      <div class="top-chips">
+        <span class="chip" id="chipConn" title="Live connection to the phone"><span class="dot"></span><span id="connText">connecting</span></span>
+        <span class="chip" id="chipQuality" title="Connection quality (ping round trip)">-- ms</span>
+        <span class="chip" id="chipScan">camera off</span>
+        <span class="chip" id="chipCal">not calibrated</span>
+      </div>
+    </header>
+    <div class="conn-banner hidden" id="connBanner" role="status"></div>
+
+    <main id="main">
+      <!-- ============================================================ DASHBOARD -->
+      <section class="screen" id="screen-dashboard" data-screen="dashboard">
+        <div class="screen-toolbar">
+          <p class="hint">Your match night at a glance. Reorder or hide widgets with Customize.</p>
+          <button type="button" class="btn sm" id="btnDashEdit">Customize</button>
+        </div>
+        <div class="edit-bar hidden" id="dashEditBar"></div>
+        <div class="dash-grid" id="dashRoot"></div>
+      </section>
+
+      <!-- ============================================================ LIVE -->
+      <section class="screen hidden" id="screen-live" data-screen="live">
+        <div class="grid live-grid">
+          <div class="stack">
+            <div class="card preview-card" id="livePreview"></div>
+            <div id="liveWarnings" class="stack"></div>
+            <div class="card">
+              <div class="card-head"><h2>Darts on the board</h2><span class="chip" id="liveDartCount">0</span></div>
+              <div id="activeList" class="list"></div>
+            </div>
+            <div class="card hidden" id="pendingCard">
+              <div class="card-head"><h2 class="warn-text">Needs review</h2><span class="hint">Low confidence - not scored</span></div>
+              <div id="pendingList" class="list"></div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card" id="liveGameCard"></div>
+            <div class="card">
+              <div class="card-head"><h2>Quick score</h2><span class="hint">Manual throw</span></div>
+              <form class="inline-form" id="liveManualForm" autocomplete="off">
+                <input type="text" id="liveThrowInput" placeholder="T20, D16, 25, BULL, MISS" maxlength="6" aria-label="Segment">
+                <button class="btn primary" type="submit">Throw</button>
+                <button class="btn" type="button" data-action="pick-throw">Keypad</button>
+              </form>
+              <div class="seg-quick" id="liveQuick"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Scanner status</h2></div>
+              <div id="liveStatus" class="list"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Event log</h2></div>
+              <div id="liveEvents" class="list small"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ GAME -->
+      <section class="screen hidden" id="screen-game" data-screen="game">
+        <div class="grid game-grid">
+          <div class="stack" id="gameRoot"></div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h2>Manual scoring</h2><span class="hint">Camera can be off</span></div>
+              <div id="gameKeypad"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Throws</h2><span class="chip" id="gameThrowCount">0</span></div>
+              <div id="gameThrows" class="list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ STATS -->
+      <section class="screen hidden" id="screen-stats" data-screen="stats">
+        <div class="card filter-card">
+          <form class="filters" id="statsForm">
+            <label class="field"><span>From</span><input type="date" id="statsFrom"></label>
+            <label class="field"><span>To</span><input type="date" id="statsTo"></label>
+            <label class="field"><span>Mode</span>
+              <select id="statsMode">
+                <option value="">All modes</option>
+                <option value="X01_501">501</option>
+                <option value="X01_301">301</option>
+                <option value="X01_701">701</option>
+                <option value="X01_1001">1001</option>
+                <option value="X01_CUSTOM">Custom X01</option>
+                <option value="CRICKET">Cricket</option>
+                <option value="COUNT_UP">Count Up</option>
+                <option value="AROUND_THE_CLOCK">Around the Clock</option>
+                <option value="PRACTICE">Practice</option>
+                <option value="CHECKOUT_PRACTICE">Checkout Practice</option>
+                <option value="BOBS_27">Bob's 27</option>
+              </select>
+            </label>
+            <label class="field"><span>Player</span><select id="statsPlayer"><option value="">All players</option></select></label>
+            <label class="field"><span>Match</span><select id="statsMatch"><option value="">All matches</option></select></label>
+            <div class="filter-actions">
+              <button class="btn primary" type="submit">Apply filters</button>
+              <button class="btn ghost" type="button" id="btnStatsClear">Clear</button>
+            </div>
+          </form>
+        </div>
+        <div class="kpi-grid" id="statsSummary"></div>
+        <p class="hint" id="statsNote"></p>
+        <div class="card">
+          <div class="card-head"><h2>Player comparison</h2><span class="hint">Select two or more players</span></div>
+          <div id="statsCompare"></div>
+        </div>
+        <div id="statsPlayers" class="stack"></div>
+        <div class="card">
+          <div class="card-head"><h2>Match summaries</h2></div>
+          <div id="statsSummaries" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ HISTORY -->
+      <section class="screen hidden" id="screen-history" data-screen="history">
+        <div class="grid cols-2">
+          <div class="card">
+            <div class="card-head"><h2>Match history</h2><button type="button" class="btn sm ghost" data-action="reload-history">Refresh</button></div>
+            <div id="historyList" class="list"></div>
+          </div>
+          <div class="stack">
+            <div class="card" id="historyDetail"><div class="empty">Select a match to see its details.</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Reviewed darts &amp; corrections</h2><span class="hint">Local evaluation log</span></div>
+          <div id="evalList" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ CALIBRATION -->
+      <section class="screen hidden" id="screen-calibration" data-screen="calibration">
+        <div class="grid live-grid">
+          <div class="stack">
+            <div class="card preview-card" id="calPreview"></div>
+            <div class="card">
+              <div class="card-head"><h2>Calibration wizard</h2><span class="chip" id="calQualityChip">--</span></div>
+              <div id="calStatus" class="list"></div>
+              <div class="row wrap gap8 mt10">
+                <button type="button" class="btn primary" data-action="cal-auto">Auto-calibrate</button>
+                <button type="button" class="btn" data-action="cal-reset">Reset background</button>
+              </div>
+              <div id="calCandidate" class="mt10"></div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h2>Manual calibration</h2><span class="hint">Click 5 points on the preview</span></div>
+              <p class="hint">Click in this order: bull (centre), double 20 (top), double 6 (right), double 3 (bottom), double 11 (left). The camera must be on so a snapshot is available.</p>
+              <div class="row wrap gap8">
+                <span class="chip" id="calProgress">0 of 5 points</span>
+                <button type="button" class="btn sm" id="btnCalUndoPoint">Undo point</button>
+                <button type="button" class="btn sm" id="btnCalClear">Clear</button>
+              </div>
+              <div class="manual-form mt10">
+                <label class="field"><span>Profile name</span><input type="text" id="calName" maxlength="40" placeholder="Living room"></label>
+                <div class="distortion-row">
+                  <label class="field grow"><span>Lens distortion k1 <b id="calK1Val">0.00</b></span><input type="range" id="calK1" min="-0.6" max="0.6" step="0.01" value="0"></label>
+                  <label class="field grow"><span>k2 <b id="calK2Val">0.00</b></span><input type="range" id="calK2" min="-0.2" max="0.2" step="0.01" value="0"></label>
+                </div>
+                <div class="row wrap gap8">
+                  <button type="button" class="btn" id="btnCalApplyDistortion">Apply lens correction</button>
+                  <button type="button" class="btn primary" id="btnCalSave" disabled>Save manual profile</button>
+                </div>
+                <p class="hint">Lens correction uses the Brown radial model: image = ideal x (1 + k1 r^2 + k2 r^4). Negative k1 corrects barrel distortion (the usual phone camera look). It is applied to the marker points and to every score mapping.</p>
+              </div>
+              <div id="calMsg" class="msg mt10"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Calibration profiles</h2><span class="hint">Saved on the phone</span></div>
+              <div id="calProfiles" class="list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ NETWORK -->
+      <section class="screen hidden" id="screen-network" data-screen="network">
+        <div class="grid cols-2">
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h2>Host &amp; lobby</h2><span class="chip" id="netServerChip">--</span></div>
+              <div id="lobbyInfo" class="list"></div>
+              <div class="qr-row mt10">
+                <img id="lobbyQr" alt="QR code to join the lobby" width="168" height="168">
+                <div class="stack" id="lobbyUrls"></div>
+              </div>
+              <p class="hint">Scan the QR code or open one of the URLs on any phone, tablet or PC on the same Wi-Fi. Other devices need no app.</p>
+            </div>
+            <div class="card" id="joinBox">
+              <div class="card-head"><h2>Join the lobby</h2></div>
+              <form class="inline-form" id="joinForm" autocomplete="off">
+                <input type="text" id="joinName" maxlength="24" placeholder="Your name" aria-label="Your name">
+                <button type="submit" class="btn primary">Join</button>
+              </form>
+              <p class="hint" id="joinHint">Your device name is announced to the host.</p>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Admin access</h2><span class="hint" id="adminState">Guest</span></div>
+              <form class="inline-form" id="adminForm" autocomplete="off">
+                <input type="password" inputmode="numeric" id="adminPinInput" maxlength="8" placeholder="Admin PIN" aria-label="Admin PIN">
+                <button type="submit" class="btn">Unlock admin</button>
+                <button type="button" class="btn ghost" id="btnAdminLogout">Leave admin</button>
+              </form>
+              <p class="hint" id="adminHint"></p>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h2>Connected devices</h2><span class="chip" id="deviceCount">0</span></div>
+              <div id="devicesList" class="list"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Guest permissions</h2></div>
+              <label class="field"><span>Guests connecting without admin</span>
+                <select id="netGuestPerm">
+                  <option value="control">Can score and control the game</option>
+                  <option value="view">View only</option>
+                </select>
+              </label>
+              <div class="row mt10"><button type="button" class="btn primary" id="btnNetSavePerm">Save permission</button></div>
+              <p class="hint">Individual devices can be switched between control and view only in the device list.</p>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Connection</h2></div>
+              <div id="netConn" class="list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ DIAGNOSTICS -->
+      <section class="screen hidden" id="screen-diagnostics" data-screen="diagnostics">
+        <div class="screen-toolbar">
+          <p class="hint" id="diagUpdated">Live scanner metrics</p>
+          <div class="row gap8">
+            <button type="button" class="btn sm" id="btnExportLogs">Export diagnostics</button>
+            <button type="button" class="btn sm primary" id="btnSelfTest">Run scanner self-test</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="diagKpis"></div>
+        <div class="grid cols-2">
+          <div class="card">
+            <div class="card-head"><h2>Performance history</h2><span class="legend"><i class="lg fps"></i>FPS <i class="lg lat"></i>Latency ms <i class="lg cpu"></i>CPU %</span></div>
+            <canvas id="diagCanvas" class="chart" height="220"></canvas>
+            <p class="hint" id="diagGraphHint">Graph updates while the camera is scanning.</p>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h2>Detection confidence</h2></div>
+              <div id="diagConfidence"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Calibration &amp; device</h2></div>
+              <div id="diagCal" class="list"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Scanner self-test</h2><span class="hint" id="selfTestSummary">Not run yet</span></div>
+          <div id="selfTestResults"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ BENCHMARK -->
+      <section class="screen hidden" id="screen-benchmark" data-screen="benchmark">
+        <div class="screen-toolbar">
+          <p class="hint">Measured by the real scanner pipeline on labelled synthetic frames.</p>
+          <button type="button" class="btn sm" id="btnBenchRefresh">Refresh</button>
+        </div>
+        <div class="caveat" id="benchCaveat"></div>
+        <div id="benchRoot" class="stack"></div>
+      </section>
+
+      <!-- ============================================================ SETTINGS -->
+      <section class="screen hidden" id="screen-settings" data-screen="settings">
+        <div class="grid cols-2">
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h2>Appearance</h2><span class="hint">Applies instantly</span></div>
+              <div class="field">
+                <span>Theme</span>
+                <div class="segmented" id="setThemeGroup">
+                  <button type="button" class="seg-btn" data-action="set-theme" data-value="dark">Dark</button>
+                  <button type="button" class="seg-btn" data-action="set-theme" data-value="light">Light</button>
+                  <button type="button" class="seg-btn" data-action="set-theme" data-value="system">System</button>
+                </div>
+              </div>
+              <div class="field">
+                <span>Accent colour</span>
+                <div class="swatches" id="setAccentGroup">
+                  <button type="button" class="swatch" data-action="set-accent" data-value="red"><i class="sw-red"></i>Red</button>
+                  <button type="button" class="swatch" data-action="set-accent" data-value="amber"><i class="sw-amber"></i>Amber</button>
+                  <button type="button" class="swatch" data-action="set-accent" data-value="blue"><i class="sw-blue"></i>Blue</button>
+                  <button type="button" class="swatch" data-action="set-accent" data-value="teal"><i class="sw-teal"></i>Teal</button>
+                  <button type="button" class="swatch" data-action="set-accent" data-value="violet"><i class="sw-violet"></i>Violet</button>
+                  <button type="button" class="swatch" data-action="set-accent" data-value="green"><i class="sw-green"></i>Green</button>
+                </div>
+              </div>
+              <div class="field">
+                <span>Interface density</span>
+                <div class="segmented">
+                  <button type="button" class="seg-btn" data-action="set-density" data-value="comfortable">Comfortable</button>
+                  <button type="button" class="seg-btn" data-action="set-density" data-value="compact">Compact</button>
+                </div>
+              </div>
+              <label class="toggle"><input type="checkbox" id="setSound"><span><b>Sound effects</b><small>Short tones for dart detected, score, bust, checkout and match won.</small></span></label>
+              <label class="toggle"><input type="checkbox" id="setAnimations"><span><b>Animations</b><small>Score change pulses and chart transitions.</small></span></label>
+              <div id="appearanceMsg" class="msg"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Camera &amp; scanner</h2></div>
+              <div class="two-col">
+                <label class="field"><span>Camera lens</span>
+                  <select id="setCameraLens"><option value="back">Back camera</option><option value="front">Front camera</option></select>
+                </label>
+                <label class="field"><span>Processing width</span>
+                  <select id="setWidth"><option value="480">480 px - fast</option><option value="640">640 px - balanced</option><option value="800">800 px - precise</option><option value="960">960 px - maximum</option></select>
+                </label>
+              </div>
+              <label class="field"><span>Scanner sensitivity <b id="setSensitivityVal">100 %</b></span><input type="range" id="setSensitivity" min="60" max="140" step="5" value="100"></label>
+              <p class="hint">Higher sensitivity lowers the pixel difference threshold and finds fainter darts; lower values reject more noise.</p>
+              <label class="field"><span>Detection confidence threshold <b id="setConfidenceVal">70 %</b></span><input type="range" id="setConfidence" min="55" max="95" step="5" value="70"></label>
+              <label class="field"><span>Boundary guard <b id="setGuardVal">2.5 mm</b></span><input type="range" id="setGuard" min="1" max="6" step="0.5" value="2.5"></label>
+              <label class="field"><span>Camera move check <b id="setShiftVal">92 %</b></span><input type="range" id="setShift" min="85" max="98" step="1" value="92"></label>
+              <label class="toggle"><input type="checkbox" id="setShowGuide"><span><b>Camera position ring</b><small>Red ring when the camera is in the wrong place, green when it is right.</small></span></label>
+              <div class="row mt10"><button type="button" class="btn primary" id="btnSaveScanner">Save scanner options</button></div>
+              <p class="hint">Darts below the confidence threshold, or closer to a scoring line than the boundary guard, wait in Needs review instead of being scored. Changing the processing width resets the background model.</p>
+              <div id="scannerMsg" class="msg"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Privacy &amp; data</h2></div>
+              <label class="toggle"><input type="checkbox" id="setStoreEval"><span><b>Store evaluation log</b><small>Keep low-confidence accept/reject and correction records for scanner quality review.</small></span></label>
+              <div class="row wrap gap8 mt10">
+                <button type="button" class="btn" id="btnBackup">Download backup</button>
+                <button type="button" class="btn" id="btnRestorePick">Restore from file...</button>
+                <input type="file" id="restoreFile" accept="application/json,.json" class="hidden">
+                <button type="button" class="btn danger" id="btnRestore" disabled>Restore selected backup</button>
+              </div>
+              <p class="hint">Backup includes settings, calibration profiles, matches and throws as one JSON file. Restore replaces the data on the phone.</p>
+              <div id="dataMsg" class="msg"></div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h2>Host &amp; network</h2></div>
+              <label class="field"><span>Host name</span><input type="text" id="setHostName" maxlength="40"></label>
+              <label class="field"><span>Guest permission</span>
+                <select id="setGuestPerm"><option value="control">Can score and control the game</option><option value="view">View only</option></select>
+              </label>
+              <div class="row mt10"><button type="button" class="btn primary" id="btnSaveHost">Save host settings</button></div>
+              <div class="divider"></div>
+              <label class="field"><span>Admin PIN (4-8 digits, leave empty to remove)</span><input type="password" inputmode="numeric" id="setPin" maxlength="8" autocomplete="off"></label>
+              <div class="row wrap gap8">
+                <button type="button" class="btn" id="btnSavePin">Save PIN</button>
+                <button type="button" class="btn ghost" id="btnLeaveAdmin">Leave admin</button>
+              </div>
+              <p class="hint">When a PIN is set, only admin devices can change scanner, calibration and host settings.</p>
+              <div id="hostMsg" class="msg"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>About DartLens</h2><span class="chip">v3.0.0</span></div>
+              <div id="aboutBox" class="small"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="footer-note">DartLens runs fully offline on your local Wi-Fi. No cloud service, no external CDN, no data leaves this network.</footer>
+  </div>
+</div>
+
+<div class="toast-host" id="toastHost" aria-live="polite"></div>
+<div id="modalRoot"></div>
+
+<script src="web-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

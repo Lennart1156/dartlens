@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1016">
+<title>DartLens - Release notes</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="index.html">DartLens</a>
+  <nav>
+    <a href="index.html#features">Features</a>
+    <a href="index.html#benchmark">Benchmark</a>
+    <a href="index.html#download">Download</a>
+    <a href="index.html#docs">Docs</a>
+    <a href="index.html#limits">Limits</a>
+  </nav>
+  <span class="pill ok">Release notes</span>
+</header>
+<main class="doc">
+<article class="md">
+<h1>DartLens 3.0.0 release notes</h1>
+<p><strong>Release date:</strong> 2027-01-02 <strong>APK:</strong> <code>DartLens-3.0.0.apk</code> (15,244,402 bytes, signed, Android 8.0+ / API 26+) <strong>SHA-256:</strong> <code>ee02a4da91bae29094a8e013d636d4d0bf71b604ef6a67dddc3154f4744f6c5d</code> <strong>Package:</strong> <code>dev.dartlens</code>, versionName 3.0.0, versionCode 5</p>
+<p>This is the complete 3.0 quality and accuracy overhaul. It touches every screen, the scanner, calibration, games, statistics, the web app and the network layer.</p>
+<h2>Highlights</h2>
+<ul>
+<li><strong>New look on every screen</strong>: dark charcoal with subtle red accent, six accent colours, light / dark / system mode, Compact and Comfortable density, animated scores, optional sound effects.</li>
+<li><strong>Customisable dashboard</strong>: Quick Start for every mode, resume, scanner health, camera preview, calibration, server and devices, recent matches, player statistics, average, highest checkout, recent performance. Hide and reorder widgets.</li>
+<li><strong>Scanner accuracy</strong>: overlapping darts that share a silhouette are now split into their tips; each dart in a cluster is tracked and removed on its own; distortion correction is applied to board coordinates; confidence is shown as detection, tip, calibration and score confidence and low confidence asks for review.</li>
+<li><strong>Calibration</strong>: live overlay, quality score, orientation, multiple profiles, camera move warning, manual 5-point correction and Brown k1/k2 distortion sliders.</li>
+<li><strong>Diagnostics</strong>: FPS, latency, resolution, CPU, memory, thermal status, dropped frames, graph, log export and scanner self-test.</li>
+<li><strong>More games</strong>: 501, 301, 701, 1001, Custom X01, Cricket, Count Up, Around the Clock, Bob's 27, Practice mode and Checkout Practice. Double-in, master-out, custom names, legs and sets, redo, correction, resume.</li>
+<li><strong>Practice drills</strong>: Around the Clock, target doubles, target triples, bullseye and random target with recorded progress.</li>
+<li><strong>Advanced statistics</strong>: three-dart average, first-nine average, checkout %, highest checkout, 180 / 140+ / 100+, double accuracy, scoring distribution, win rate, performance charts, player comparison and filters by date, mode, player and match.</li>
+<li><strong>Better local network</strong>: QR join without installing an app, connected device management, host controls, guest permissions, real-time sync over WebSocket with automatic reconnect and a connection quality indicator.</li>
+<li><strong>Backup and restore</strong>: export or paste a complete JSON backup from Settings.</li>
+<li><strong>Updated web app</strong> bundled in the APK and served by the phone.</li>
+</ul>
+<h2>Measured results (synthetic frames only)</h2>
+<ul>
+<li>All 63 segments: 63/63 correct, 0 missed, 0 extra events, 58 auto-accepted and all 58 correct.</li>
+<li>Tip error: mean 1.65 mm, median 1.66 mm, p95 3.09 mm, max 3.34 mm.</li>
+<li>Rings: 26/26 correct. Noise-only frames: 0 false darts. Harsh shadow: 3/3 correct. Lighting change: 0 false darts, dart still correct.</li>
+<li>Camera move: 1 event, 0 darts accepted while moved, correct after restore.</li>
+<li>Hidden dart revealed: correct and flagged recovered, never auto-accepted.</li>
+<li>Removal: 3 darts, middle dart pulled out cleanly, extra landings 0, active after all removed 0.</li>
+<li>Multiple and overlapping darts: 4/4 correct, 4 events, 0 duplicates.</li>
+<li>Lens distortion: board coordinate error 0.00 mm with k1/k2, 1.98 mm without.</li>
+<li>Automatic calibration on 3 cameras: quality 0.82 / 0.84 / 0.87, max board error 1.46 to 1.66 mm. Camera 2 still scores a D20 dart as S20 (about 2 mm angular error at the ring), flagged for review.</li>
+<li>Latency: the build machine was shared and loaded for the final run (98.3 ms mean, 126.8 ms p95); an earlier run of the same check on a quiet machine gave 15.2 ms against 21.9 ms for 1.0.3. No reliable latency comparison is claimed.</li>
+<li>Tests: 65 core tests pass, 15 web tests pass.</li>
+</ul>
+<h2>Limits and what is not verified</h2>
+<ul>
+<li>No phone, emulator, real camera or browser was available in the build environment. The APK compiles, is signed and its contents were checked; the core runs on synthetic frames. The Compose screens, the web UI in a browser, CameraX capture, real-camera accuracy and on-device WebSocket sync were not run here. Please test on your device and report problems.</li>
+<li>All accuracy numbers are synthetic and do not describe real boards, light, glare or motion blur.</li>
+<li>Two darts with tips very close together (for example inner singles of neighbouring sectors) can still be reported as one dart; correct it in the review flow.</li>
+<li>Distortion is manual only. Auto-calibration can be about 2 mm off in angle.</li>
+<li>The repository keystore uses a local default password; make your own keystore before sharing builds widely.</li>
+</ul>
+<p>Full details: <code>CHANGELOG.md</code>, <code>docs/BENCHMARK.md</code>, <code>docs/USER_GUIDE.md</code>, <code>docs/ARCHITECTURE.md</code>, <code>docs/BUILD.md</code>.</p>
+</article>
+<p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
+</main>
+<footer class="site-foot">
+  <span>DartLens 3.0.0 &middot; independent dart scanner</span>
+  <span><a href="index.html">Home</a></span>
+</footer>
+</body>
+</html>

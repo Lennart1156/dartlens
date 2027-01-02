@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generatedAt": "2027-01-02T02:21:15.953341789Z",
+    "generatedAt": "2027-01-02T06:14:34.505590597Z",
     "dataKind": "synthetic",
     "note": "Measured by running the real scanner pipeline on frames rendered by SyntheticBoard. Synthetic data only: it does not measure accuracy on real cameras or real boards.",
     "environment": {
@@ -8,7 +8,7 @@
         "os": "Linux",
         "cpus": 4
     },
-    "durationMs": 62334,
+    "durationMs": 141741,
     "allSegments": {
         "total": 63,
         "detected": 63,
@@ -79,7 +79,7 @@
         "dartsVisibleWhileOverlapped": 1,
         "dartVisibleAfterFrontDartRemoved": true,
         "revealedScoreCorrect": true,
-        "revealedReportedAsRecovered": false,
+        "revealedReportedAsRecovered": true,
         "recoveredAutoAccepted": false
     },
     "autoCalibration": {
@@ -88,7 +88,7 @@
                 "camera": 0,
                 "quality": 0.82,
                 "maxBoardErrorMm": 1.66,
-                "timeMs": 76.44,
+                "timeMs": 60.12,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
@@ -99,7 +99,7 @@
                 "camera": 1,
                 "quality": 0.84,
                 "maxBoardErrorMm": 1.56,
-                "timeMs": 60.34,
+                "timeMs": 50.76,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
@@ -110,7 +110,7 @@
                 "camera": 2,
                 "quality": 0.87,
                 "maxBoardErrorMm": 1.46,
-                "timeMs": 50.79,
+                "timeMs": 51.39,
                 "autoDetected": true,
                 "notes": "Centre locked to inner bull",
                 "dartTruth": "D20",
@@ -128,13 +128,143 @@
         "fusedConfidence": 0.84,
         "outlierViewsKeptSeparate": 1
     },
+    "rings": {
+        "total": 26,
+        "detected": 26,
+        "correct": 26,
+        "scoreAccuracy": 1.0,
+        "autoAccepted": 21,
+        "autoAcceptedCorrect": 21,
+        "rings": [
+            {
+                "ring": "outerBull",
+                "attempts": 1,
+                "detected": 1,
+                "correct": 1,
+                "autoAccepted": 1,
+                "autoAcceptedCorrect": 1,
+                "meanTipErrorMm": 1.02
+            },
+            {
+                "ring": "innerBull",
+                "attempts": 1,
+                "detected": 1,
+                "correct": 1,
+                "autoAccepted": 0,
+                "autoAcceptedCorrect": 0,
+                "meanTipErrorMm": 1.41
+            },
+            {
+                "ring": "outerSingle",
+                "attempts": 6,
+                "detected": 6,
+                "correct": 6,
+                "autoAccepted": 6,
+                "autoAcceptedCorrect": 6,
+                "meanTipErrorMm": 2.09
+            },
+            {
+                "ring": "innerSingle",
+                "attempts": 6,
+                "detected": 6,
+                "correct": 6,
+                "autoAccepted": 6,
+                "autoAcceptedCorrect": 6,
+                "meanTipErrorMm": 2.51
+            },
+            {
+                "ring": "triple",
+                "attempts": 6,
+                "detected": 6,
+                "correct": 6,
+                "autoAccepted": 4,
+                "autoAcceptedCorrect": 4,
+                "meanTipErrorMm": 1.62
+            },
+            {
+                "ring": "double",
+                "attempts": 6,
+                "detected": 6,
+                "correct": 6,
+                "autoAccepted": 4,
+                "autoAcceptedCorrect": 4,
+                "meanTipErrorMm": 1.5
+            }
+        ]
+    },
+    "removal": {
+        "darts": 3,
+        "landedAfterThrow": 3,
+        "activeAfterThrow": 3,
+        "removalEventsForOneRemovedDart": 1,
+        "removedDartCorrect": true,
+        "activeAfterOneRemoval": 2,
+        "extraLandingsOnRemoval": 0,
+        "remainingScoresCorrect": true,
+        "allThreeRemoved": true,
+        "activeAfterAllRemoved": 0
+    },
+    "multipleDarts": {
+        "darts": 4,
+        "landingEvents": 4,
+        "activeDarts": 4,
+        "correctDarts": 4,
+        "duplicates": 0,
+        "details": [
+            {
+                "truth": "D20",
+                "detected": "D20",
+                "errorMm": 1.99,
+                "confidence": 0.57,
+                "recovered": false
+            },
+            {
+                "truth": "S20",
+                "detected": "S20",
+                "errorMm": 1.25,
+                "confidence": 0.65,
+                "recovered": false
+            },
+            {
+                "truth": "MISS",
+                "detected": "MISS",
+                "errorMm": 1.19,
+                "confidence": 0.7,
+                "recovered": false
+            },
+            {
+                "truth": "S11",
+                "detected": "S11",
+                "errorMm": 2.47,
+                "confidence": 0.92,
+                "recovered": false
+            }
+        ]
+    },
+    "lensDistortion": {
+        "k1": -0.45,
+        "k2": 0.05,
+        "coordinatePoints": 72,
+        "coordinateMeanErrorWithModelMm": 0.0,
+        "coordinateMeanErrorWithoutModelMm": 1.98,
+        "darts": 4,
+        "detectedWithModel": 4,
+        "correctWithModel": 4,
+        "meanTipErrorWithModelMm": 1.3,
+        "detectedWithoutModel": 4,
+        "correctWithoutModel": 4,
+        "meanTipErrorWithoutModelMm": 1.24,
+        "autoDetected": true,
+        "autoQuality": 0.83,
+        "autoMaxBoardErrorMm": 4.17
+    },
     "latency": {
         "frames": 40,
         "resolution": "960x540 -> 640x360 processing",
-        "meanMs": 21.92,
-        "medianMs": 15.73,
-        "p95Ms": 61.85,
-        "maxMs": 67.07,
+        "meanMs": 98.29,
+        "medianMs": 95.96,
+        "p95Ms": 126.76,
+        "maxMs": 132.8,
         "threads": 4
     }
 }

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14161a">
+<title>DartLens - independent dart scanner for Android</title>
+<meta name="description" content="DartLens is an offline Android dart scanner and scorer: it finds the dart tip, maps it to a score and hosts the scoreboard on your local Wi-Fi.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="index.html">DartLens</a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#benchmark">Benchmark</a>
+    <a href="#download">Download</a>
+    <a href="#docs">Docs</a>
+    <a href="#limits">Limits</a>
+  </nav>
+  <span class="pill ok">Android &middot; v3.0.0</span>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-text">
+      <h1>DartLens</h1>
+      <p class="lead">An independent dart scanner and scorer for Android. Point the phone camera at a dartboard. DartLens finds where each dart tip landed, maps it to a score, tracks your games and statistics, and hosts the scoreboard website for phones, tablets and PCs on your Wi-Fi.</p>
+      <div class="row">
+        <a class="btn primary" href="#download">Download the APK</a>
+        <a class="btn" href="release-notes.html">Release notes 3.0.0</a>
+      </div>
+      <div class="row pills">
+        <span class="pill">Package dev.dartlens</span>
+        <span class="pill">Android 8.0+ (API 26+)</span>
+        <span class="pill">No cloud, no ads, no CDN</span>
+        <span class="pill">Pure Kotlin pipeline, no ML model</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="notice warn">
+    <strong>Read this first.</strong> The scanner was built and measured on frames from a software renderer only. No phone, emulator, real camera or browser was available in the build environment. Version 1.0.0 was installed and run on a phone by the user; versions 1.0.1 to 1.0.3 and 3.0.0 have not been run on a device yet. The new Compose screens and the web UI were not viewed. All accuracy numbers below are synthetic. They do not describe real cameras or real dartboards.
+  </section>
+
+  <section id="features">
+    <h2>What it does</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>New design, every screen</h3>
+        <p>Dark charcoal theme with a subtle red accent, six accent colours, light / dark / system mode, Compact and Comfortable density, clean cards and typography, animated score changes and optional sound effects. Sights and animations can be switched off. Every screen was redesigned, not only the dashboard.</p>
+      </div>
+      <div class="card">
+        <h3>Customisable dashboard</h3>
+        <p>Quick Start for every game mode, resume previous match, scanner health indicator, camera preview, calibration status, server status and connected devices, recent matches, player statistics, average score, highest checkout and recent performance. Ten widgets can be hidden and moved up or down; the layout is saved.</p>
+      </div>
+      <div class="card">
+        <h3>Scanner</h3>
+        <p>Finds the dart tip, not a bounding box, from a before/after background model. Temporal confirmation, shadow and noise filters, camera-move pausing, removal tracking and hidden-dart handling. Darts that share one silhouette are split into their tips, and each dart in a cluster is tracked and removed on its own. Brown k1/k2 distortion is applied to board coordinates.</p>
+      </div>
+      <div class="card">
+        <h3>Confidence and review</h3>
+        <p>Every detection carries detection, tip, calibration and score confidence, board millimetres, segment and boundary distance. Low-confidence darts, boundary darts, weak or moved calibration never score silently: they wait in <em>Needs review</em> for Accept, Correct or Reject.</p>
+      </div>
+      <div class="card">
+        <h3>Calibration wizard</h3>
+        <p>Automatic board, centre, ring, segment and orientation detection with a live overlay and quality score. Manual 5-point correction, Brown lens distortion sliders (manual only, no automatic estimate), multiple saved profiles and a camera movement warning that pauses scoring.</p>
+      </div>
+      <div class="card">
+        <h3>Diagnostics</h3>
+        <p>Camera FPS, processing FPS, detection latency, resolution, CPU and memory use, thermal status, confidence, calibration status, dropped frames, a live performance graph, log export and a scanner self-test.</p>
+      </div>
+      <div class="card">
+        <h3>Games and practice</h3>
+        <p>501, 301, 701, 1001, custom starting score, Cricket, Count Up, Around the Clock, Bob's 27, Practice mode and Checkout Practice. Custom names, legs and sets, double-in, double-out, master-out, turn management, bust detection, undo, redo, correction and match resume. Practice drills: Around the Clock, target doubles, target triples, bullseye, random target.</p>
+      </div>
+      <div class="card">
+        <h3>Advanced statistics</h3>
+        <p>Three-dart average, first-nine average, checkout percentage, highest checkout, 180 / 140+ / 100+ counts, double accuracy, scoring distribution, win rate, performance history, interactive charts, player comparison and filters by date, mode, player and match. Only recorded matches are counted.</p>
+      </div>
+      <div class="card">
+        <h3>LAN website and data</h3>
+        <p>The phone runs a Ktor server on port 8080 with an offline web app: QR join without installing an app, guest joining, host controls, guest permissions, device kick, live WebSocket sync with automatic reconnect and connection quality. Full backup and restore by file or pasted JSON.</p>
+      </div>
+    </div>
+    <div class="arch">
+      <h3>How it is built</h3>
+      <div class="arch-grid">
+        <div><b>:core</b><span>Pure Kotlin JVM: geometry, distortion, calibration, scanner pipeline, game engine, statistics, synthetic renderer, multi-view fusion.</span></div>
+        <div><b>:app</b><span>Android app: Compose UI 3.0, CameraX foreground service, Room database, embedded Ktor server, offline web assets.</span></div>
+        <div><b>:benchmark</b><span>JVM tool that runs the real pipeline on labelled synthetic frames and writes the measured JSON.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="benchmark">
+    <h2>Measured on synthetic frames</h2>
+    <p class="muted">From <code>benchmarks/latest.json</code>, generated {{GENERATED_AT}} by the <code>:benchmark</code> tool on the real scanner code. Data kind: <b>{{DATA_KIND}}</b>. Frames are 960&times;540, processed at 640&times;360.</p>
+    <div class="stats">
+      <div class="stat"><span class="k">Score accuracy</span><span class="v ok">{{SCORE_ACC}}</span><span class="s">{{CORRECT}} of {{TOTAL}} segments</span></div>
+      <div class="stat"><span class="k">Missed darts</span><span class="v ok">{{MISSED}}</span><span class="s">{{DETECTED}} of {{TOTAL}} detected</span></div>
+      <div class="stat"><span class="k">False dart events</span><span class="v ok">{{EXTRA}}</span><span class="s">all-segment run</span></div>
+      <div class="stat"><span class="k">Mean tip error</span><span class="v">{{MEAN_ERR}} mm</span><span class="s">median {{MEDIAN_ERR}} mm, p95 {{P95_ERR}} mm</span></div>
+      <div class="stat"><span class="k">Auto-accepted</span><span class="v {{AUTO_CLS}}">{{AUTO_ACCEPTED}}</span><span class="s">{{AUTO_CORRECT}}</span></div>
+      <div class="stat"><span class="k">Boundary darts flagged</span><span class="v">{{FLAGGED}} / {{NEAR_TOTAL}}</span><span class="s">{{NEAR_CORRECT}} correct, {{NEAR_WRONG}} wrong auto-accepts</span></div>
+      <div class="stat"><span class="k">Rings correct</span><span class="v ok">{{RINGS_CORRECT}} / {{RINGS_TOTAL}}</span><span class="s">{{RINGS_AUTO}} auto-accepted, {{RINGS_AUTO_CORRECT}} correct</span></div>
+      <div class="stat"><span class="k">Overlapping darts</span><span class="v {{MULTI_CLS}}">{{MULTI_CORRECT}} / {{MULTI_TOTAL}}</span><span class="s">{{MULTI_DUP}} duplicates, cluster of 3 plus 1</span></div>
+      <div class="stat"><span class="k">Noise-only false darts</span><span class="v ok">{{NOISE_FALSE}}</span><span class="s">{{NOISE_FRAMES}} frames</span></div>
+      <div class="stat"><span class="k">Harsh shadow darts</span><span class="v ok">{{SHADOW_CORRECT}} / {{SHADOW_DARTS}}</span><span class="s">correct under hard shadow</span></div>
+      <div class="stat"><span class="k">Dart removal</span><span class="v {{REMOVAL_CLS}}">{{REMOVAL_OK}}</span><span class="s">3 darts, middle pulled, then all</span></div>
+      <div class="stat"><span class="k">Latency (desktop JVM)</span><span class="v">{{LAT_MEAN}} ms</span><span class="s">median {{LAT_MEDIAN}} ms, p95 {{LAT_P95}} ms, {{LAT_CPUS}} CPUs, loaded shared VM</span></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>Robustness scenarios</h3>
+        <table>
+          <tbody>
+            <tr><td>Rings (bull, singles, triple, double)</td><td>{{RINGS_CORRECT}} / {{RINGS_TOTAL}} correct</td></tr>
+            <tr><td>Overlapping and multiple darts (4 events)</td><td>{{MULTI_CORRECT}} / {{MULTI_TOTAL}} correct, {{MULTI_DUP}} duplicates</td></tr>
+            <tr><td>Dart removal</td><td>{{REMOVAL_OK}}</td></tr>
+            <tr><td>Lens distortion: coordinate error with / without terms</td><td>{{DIST_WITH}} mm / {{DIST_WITHOUT}} mm</td></tr>
+            <tr><td>Lighting change: false darts</td><td>{{LIGHT_FALSE}} (dart still detected and correct: {{LIGHT_DART}})</td></tr>
+            <tr><td>Camera move: events / accepted while moved</td><td>{{CAM_MOVED}} / {{CAM_ACCEPTED_MOVED}}</td></tr>
+            <tr><td>Camera restore: events / correct dart after</td><td>{{CAM_RESTORED}} / {{CAM_RESTORE_OK}}</td></tr>
+            <tr><td>Shift score same view / dart / moved</td><td>{{SH_SAME}} / {{SH_DART}} / {{SH_MOVED}} (threshold {{SH_THRESHOLD}})</td></tr>
+            <tr><td>Auto-calibration quality (3 cameras)</td><td>{{CAL_Q}}</td></tr>
+            <tr><td>Auto-calibration max board error</td><td>{{CAL_ERR}}</td></tr>
+            <tr><td>Hidden dart revealed: score correct / flagged recovered</td><td>{{OCC_OK}} / {{OCC_RECOVERED}}</td></tr>
+            <tr><td>Multi-view fusion: single-view mean / fused error</td><td>{{FUSION_SINGLE}} mm / {{FUSION_FUSED}} mm</td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">A hidden dart cannot be seen by one camera while it is covered. The scanner reports it when the front dart is removed and never auto-accepts it. The latency run took place on a shared, loaded machine; an earlier run of the same check on a quiet machine gave 15.2 ms against 21.9 ms for 1.0.3, so no speedup is claimed.</p>
+      </div>
+      <div class="panel">
+        <h3>Known failures in this run</h3>
+        <ul class="fails">
+          <li>All-segment run: none. 63 of 63 segments score correctly, mean tip error 1.65 mm, max 3.34 mm.</li>
+          {{FAILURES}}
+          <li>Auto-calibration camera 2 scored D20 as S20 (about 2 mm angular error at the ring; the board geometry itself is correct). The dart was flagged for review.</li>
+          <li>Fusion was slightly less accurate than the mean of the single views in this test ({{FUSION_FUSED}} mm vs {{FUSION_SINGLE}} mm).</li>
+        </ul>
+        <p class="small muted">The full method, tables and caveats are in <a href="https://github.com/Lennart1156/dartlens/blob/main/docs/BENCHMARK.md">the benchmark notes</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Download</h2>
+    <div class="two-col">
+      <div class="panel">
+        <h3>DartLens 3.0.0 APK</h3>
+        <p class="small">Signed release build. Install on an Android phone with Android 8.0 or newer.</p>
+        <div class="row">
+          <a class="btn primary" href="{{APK_URL}}">Download DartLens-3.0.0.apk</a>
+          <span class="pill">15.2 MB</span>
+          <span class="pill">minSdk 26 &middot; targetSdk 34</span>
+        </div>
+        <p class="small mono sha">SHA-256: {{APK_SHA}}</p>
+        <p class="small muted">The APK belongs to the release page: <a href="{{RELEASE_PAGE}}">releases</a>. The older 1.0.3 APK stays on release v1.0.0.</p>
+        <h3>Install</h3>
+        <ol class="steps">
+          <li>Copy the APK to the phone, or run <code>adb install -r DartLens-3.0.0.apk</code>.</li>
+          <li>Open DartLens and allow Camera and Notifications. The Home dashboard shows scanner, camera, calibration and server status.</li>
+          <li>Open <b>Scan</b>, press <b>Start camera</b> and point the camera at the whole board. The framing ring is red until the position is right, then green.</li>
+          <li>Press <b>Auto-calibrate</b>, check the detected geometry on the live overlay and press <b>Confirm</b>. If quality is low, use manual 5-point correction or the distortion sliders.</li>
+          <li>Start the server on Home or in <b>Network</b> and scan the QR code on another device in the same Wi-Fi, or open the shown URL.</li>
+          <li>Start a game or practice drill. Low-confidence darts wait under <b>Needs review</b>. Backups are under Settings.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Signing and source</h3>
+        <p class="small">The APK is signed with APK Signature Scheme v2. The repository contains a local test keystore with the default password <code>dartlens-local-release</code>. It is for local installs only. Make your own keystore before a public release.</p>
+        <p class="small">Source layout: <code>:core</code> (scanner, calibration, game, statistics), <code>:app</code> (Android, CameraX, Room, Ktor, Compose UI 3.0, web UI), <code>:benchmark</code> (measured results). Build steps are in <a href="https://github.com/Lennart1156/dartlens/blob/main/docs/BUILD.md">build instructions</a>.</p>
+        <p class="small">Tests: 65 core tests, 15 web tests (<code>node scripts/web-test.mjs</code>).</p>
+        <p class="small muted">This site is served by GitHub Pages. It loads no external fonts, scripts or images.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="docs">
+    <h2>Documentation</h2>
+    <div class="cards">
+      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/RELEASE_NOTES.md"><h3>Release notes 3.0.0</h3><p>Highlights, measured results, limits and what is not verified.</p></a>
+      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/BUILD.md"><h3>Build instructions</h3><p>Toolchain, Gradle flags for small machines, tests, benchmark, signing, APK verification.</p></a>
+      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/USER_GUIDE.md"><h3>User guide</h3><p>Install, dashboard, scan and calibration, games and practice, statistics, diagnostics, LAN website, backup, troubleshooting.</p></a>
+      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/ARCHITECTURE.md"><h3>Architecture</h3><p>Modules, calibration and distortion, scanner pipeline, confidence, game and statistics engine, Room data, REST and WebSocket API, web UI.</p></a>
+      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/docs/BENCHMARK.md"><h3>Benchmark notes</h3><p>Method, full measured tables, unit test summary, known weaknesses and next steps.</p></a>
+      <a class="card link" href="https://github.com/Lennart1156/dartlens/blob/main/CHANGELOG.md"><h3>Changelog</h3><p>All changes in 3.0.0 and earlier versions.</p></a>
+    </div>
+  </section>
+
+  <section id="limits">
+    <h2>Limits and what is not verified</h2>
+    <div class="two-col">
+      <div class="panel">
+        <h3>Not verified</h3>
+        <ul>
+          <li>No real device, emulator or browser: CameraX capture, permissions, foreground service, Room on a phone, Ktor and WebSocket sync on a phone, Compose screens and the web UI in a browser were not run here.</li>
+          <li>No real camera, board or dart: real-world accuracy under glare, motion blur and room light is unknown.</li>
+          <li>Web logic is covered by Node tests and the web UI is served by the app, but browser rendering and touch behaviour were not viewed.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Known scanner limits</h3>
+        <ul>
+          <li>On synthetic frames all 63 segments score correctly with a maximum tip error of 3.34 mm. Real cameras add glare, motion blur and reflections on the steel tip; those are not tested yet.</li>
+          <li>Two darts with tips very close together (for example inner singles of neighbouring sectors) can form one silhouette that is reported as one dart; correct it in the review flow. Overlapping outer-ring clusters are split.</li>
+          <li>Auto-calibration can be about 2 mm off in angle, enough to move a dart on the D20/S20 wire into the single bed. Boundary darts are flagged for review.</li>
+          <li>Lens distortion is manual only (k1, k2). There is no automatic distortion estimate.</li>
+          <li>One camera cannot see a dart hidden under another dart. Multi-camera fusion exists in the core library, but the app uses one camera.</li>
+          <li>Everything is geometric computer vision, not machine learning. There is no OpenCV, TFLite or cloud dependency.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <span>DartLens 3.0.0 &middot; independent dart scanner &middot; no Autodarts or Winmau code or assets</span>
+  <span><a href="index.html">Top</a></span>
+</footer>
+</body>
+</html>

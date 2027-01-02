@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1016">
+<title>DartLens - Architecture</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="index.html">DartLens</a>
+  <nav>
+    <a href="index.html#features">Features</a>
+    <a href="index.html#benchmark">Benchmark</a>
+    <a href="index.html#download">Download</a>
+    <a href="index.html#docs">Docs</a>
+    <a href="index.html#limits">Limits</a>
+  </nav>
+  <span class="pill ok">Architecture</span>
+</header>
+<main class="doc">
+<article class="md">
+<h1>Architecture</h1>
+<p>Version 3.0.0.</p>
+<h2>1. Modules</h2>
+<ul>
+<li><code>:core</code> - pure Kotlin JVM library, no Android dependency: board geometry and score lookup, homography and Brown lens distortion, calibration detection and quality report, camera shift detector, scanner pipeline (<code>DartDetector</code>, <code>ScannerSession</code>), game engine for all modes and practice drills, statistics engine, multi-view fusion, synthetic board renderer for tests and benchmark.</li>
+<li><code>:app</code> - Android app: Compose UI 3.0, CameraX capture, foreground camera service, Room database, embedded Ktor server (REST + WebSocket) and the offline web app in <code>app/src/main/assets/web/</code>.</li>
+<li><code>:benchmark</code> - JVM tool that runs the real <code>:core</code> pipeline on labelled synthetic frames and writes <code>benchmarks/latest.json</code> plus the copy shipped in the APK.</li>
+</ul>
+<h2>2. Board model and scoring</h2>
+<p><code>BoardModel</code> holds the standard dartboard dimensions in millimetres: inner bull 6.35, outer bull 15.9, triple ring 99 to 107, double ring 162 to 170, 20 sectors of 18 degrees with 20 at the top. <code>scoreAt(x, y)</code> returns segment, multiplier, label (for example <code>T20</code>, <code>D16</code>, <code>BULL</code>, <code>MISS</code>), score and the distance to the nearest ring or sector boundary. <code>segmentCenter</code> gives a point well inside a ring and sector. The physical tip position determines the score; shaft and flight are only used to find the tip.</p>
+<h2>3. Calibration and distortion</h2>
+<ul>
+<li>Automatic calibration detects the outer double ellipse, inner bull and colour boundaries on the double ring, fits a perspective homography and reports a quality score, orientation and notes. A low-confidence fit is not applied.</li>
+<li>Manual calibration uses five tapped points (bull, D20, D6, D3, D11).</li>
+<li>Brown radial distortion (k1, k2) is applied in the board mapping in both directions. Distortion is manual: <code>k1Estimated = 0</code> and the app never claims automatic estimation.</li>
+<li><code>CameraShiftDetector</code> compares a fingerprint of the calibrated view with the live frame. When the camera moves, scoring pauses, a warning is shown and the user must restore or recalibrate.</li>
+<li>Several calibration profiles are stored in Room with name, quality, matrix and distortion terms.</li>
+</ul>
+<h2>4. Scanner pipeline (<code>DartDetector</code>)</h2>
+<ol>
+<li>Preprocess the frame (scale to 480/640/800 px processing width), compute a lighting-normalised gray image, adaptive background model with slow blend outside dart boxes, foreground mask from difference to background with contrast normalisation, noise reduction and adaptive thresholding.</li>
+<li>Connected components with shape statistics; small fragments of the same dart (edge-on flight, separated steel tip) are merged.</li>
+<li>Track existing darts by the fraction of their own pixels still in the foreground, then by component ownership. Removal is confirmed after several missing frames; a dart whose tip spot is still covered is treated as hidden instead.</li>
+<li>Overlapping darts: when a silhouette grows or is shared by several tracks, or a merged cluster must be separated, <code>findRadialTips</code> finds tip candidates on the V-facing silhouette boundary along radial lines from the vanishing point (the calibration's board centre image), applies finger, centring, width and steel-tip extension checks, and removes tips that lie in the barrel corridor of another tip. Each dart then stores only its own tip/barrel corridor pixels, so one dart can be pulled out of a cluster while the others stay tracked.</li>
+<li>New darts are candidates over consecutive frames (temporal confirmation, drift limit). Stability filters reject shadows, flicker, noise, moving hands and reflections. A dart is accepted only when confirmed and its tip is stable.</li>
+<li>Confidence: <code>ConfidenceBreakdown</code> combines shape, contrast, tip, persistence, score-margin (distance to boundary), calibration quality and occlusion into detection, tip, calibration and score confidences and a final score confidence. Below threshold, or with weak/moved calibration or a boundary dart, the dart goes to review.</li>
+<li>Camera motion pauses processing; a hidden dart is reported as recovered when the front dart is removed and is never auto-accepted.</li>
+<li>Brown distortion correction and the homography map the tip to board millimetres before scoring.</li>
+</ol>
+<p>Adaptive processing chooses the processing stride from measured frame time within limits and reports the choice; it never silently reduces accuracy settings. Debug logging is off by default.</p>
+<h2>5. Game engine and statistics</h2>
+<ul>
+<li><code>GameMode</code>: <code>X01_501</code>, <code>X01_301</code>, <code>X01_701</code>, <code>X01_1001</code>, <code>X01_CUSTOM</code>, <code>CRICKET</code>, <code>COUNT_UP</code>, <code>AROUND_THE_CLOCK</code>, <code>PRACTICE</code>, <code>CHECKOUT_PRACTICE</code>, <code>BOBS_27</code>.</li>
+<li><code>GameConfig</code>: mode, player names (1 to 4), double-in, double-out, master-out, legs and sets to win, custom start score, Count Up rounds, Around the Clock bull, practice drill, target, rounds and seed, Bob's 27 bull.</li>
+<li><code>PracticeDrill</code>: <code>AROUND_THE_CLOCK</code>, <code>DOUBLES</code>, <code>TRIPLES</code>, <code>BULLSEYE</code>, <code>RANDOM_TARGET</code>.</li>
+<li>Engine events cover throws, busts, visits, legs, sets, match win, undo/redo stacks, correction of the last throw, checkout suggestions and resume from stored throws.</li>
+<li><code>StatsEngine</code> works only on recorded matches and throws: three-dart average, first-nine average, checkout percentage and highest checkout, 180 / 140+ / 100+ counts, double accuracy, scoring distribution, win rate, performance history, player comparison and practice progress, all with filters for date range, mode, player and match.</li>
+</ul>
+<h2>6. Android app (<code>:app</code>)</h2>
+<ul>
+<li>Compose UI in <code>ui/</code>: <code>UiKit.kt</code> (palette, six accents, light/dark theme, cards, chips, segment picker, camera preview with overlay, QR helper), <code>MainActivity.kt</code> (root, bottom navigation Home / Scan / Game / Stats / Settings, routes for History, Diagnostics, Network, permission handling, density scaling), <code>DashboardTab.kt</code> (ten reorderable widgets), <code>ScanTab.kt</code> (calibration, distortion sliders, candidates, review, profiles), <code>GameTab.kt</code> (new game, scoreboard, keypad, checkout, undo/redo/correct/end), <code>StatsTab.kt</code> (filters, comparison, charts, history), <code>DiagnosticsTab.kt</code> (metrics, graph, self-test, log export, network screen), <code>SettingsTab.kt</code> (appearance, scanner, network, privacy, backup/restore, tools).</li>
+<li>Dashboard widget order and hidden state are saved in SharedPreferences. Other settings live in DataStore/SharedPreferences and Room.</li>
+<li><code>ScanCoordinator</code> connects CameraX frames, <code>ScannerSession</code>, the game session, persistence and the web server.</li>
+<li><code>WebServer.kt</code> serves the web assets, REST API and a WebSocket at <code>/ws</code> for real-time sync. Network screen uses public wrappers <code>hostKick(id)</code> and <code>hostSetPermission(id, permission)</code>.</li>
+<li>Sound effects (dart detected, score confirmed, bust, checkout, leg won, match won) and animations can be switched off in Settings.</li>
+</ul>
+<h2>7. REST and WebSocket API</h2>
+<ul>
+<li>Static: <code>/</code> (web app), <code>/api/status</code>, <code>/api/snapshot.jpg</code>, <code>/api/benchmark</code>, <code>/api/qr.png</code>, <code>/ws</code>.</li>
+<li>Auth: <code>POST /api/auth</code> (guest name or admin PIN, returns token and role).</li>
+<li>Game: <code>POST /api/game/new</code>, <code>/game/throw</code>, <code>/game/undo</code>, <code>/game/redo</code>, <code>/game/correct</code>, <code>/game/end</code>, <code>/game/resume</code>; <code>GET /api/games</code>, <code>/games/{id}</code>, <code>/stats</code>, <code>/checkout</code>.</li>
+<li>Scanning: <code>POST /api/scan/reset</code>, <code>/pending/{id}/accept</code>, <code>/pending/{id}/reject</code>.</li>
+<li>Calibration: <code>POST /api/calibrate/auto</code>, <code>/confirm</code>, <code>/discard</code>, <code>/manual</code>, <code>/distortion</code>; <code>GET /api/calibrations</code>; <code>POST /api/calibrations/{id}/activate</code>; <code>DELETE /api/calibrations/{id}</code>.</li>
+<li>Devices and host: <code>GET /api/devices</code>, <code>/lobby</code>; <code>POST /api/devices/{id}/kick</code>, <code>/devices/{id}/permission</code>.</li>
+<li>Diagnostics and data: <code>GET /api/diagnostics</code>, <code>/diagnostics/logs</code>, <code>/backup</code>; <code>POST /api/diagnostics/selftest</code>, <code>/restore</code>; <code>GET</code> and <code>PUT /api/settings</code>.</li>
+<li>Every dart in the snapshot carries image coordinates, board millimetres, segment, score, detection/tip/calibration/score confidences, autoAccepted, recovered, occluded, visible and boundary distance.</li>
+</ul>
+<h2>8. Web app</h2>
+<p><code>app/src/main/assets/web/</code> has no build step and no external resources: <code>index.html</code>, <code>styles.css</code>, <code>app.js</code> and <code>web-core.js</code> (scoring, formatting and board drawing helpers shared with <code>scripts/web-test.mjs</code>). Tabs: Live, Game/Scoreboard, History, Stats, Calibration, Devices, Diagnostics, Benchmark, Settings. The client uses REST for actions and <code>/ws</code> for live updates with automatic reconnect and a connection quality indicator. The same dark charcoal and accent design as the phone app, with theme and accent synced from the host settings.</p>
+<h2>9. Data and backup</h2>
+<p>Room stores calibrations, games, throws, devices and evaluation records. A backup is a JSON document with a version, settings and all tables; restore validates the document before replacing data. <code>POST /api/backup</code> returns it and <code>POST /api/restore</code> applies it; the Settings screen can also export to a file and restore from a file or pasted JSON.</p>
+<h2>10. Threading and performance</h2>
+<p>Camera frames are processed on a single background worker per session; the web server runs on Ktor's own threads; UI state is updated on the main thread. Processing is adaptive to frame time and device capability. The benchmark and tests run the same core code on the JVM.</p>
+<h2>11. Design decisions and limits</h2>
+<ul>
+<li>Pure Kotlin geometric vision: no ML model, no OpenCV, no cloud.</li>
+<li>Manual Brown distortion only; no automatic estimation.</li>
+<li>Overlapping darts are handled by the radial tip splitter with corridor pixel ownership; very close tip pairs can still merge and need manual correction.</li>
+<li>Multi-camera fusion exists in <code>:core</code> but the app uses one camera.</li>
+<li>Not verified on a real device: see <code>docs/BENCHMARK.md</code> and the README limits.</li>
+</ul>
+</article>
+<p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
+</main>
+<footer class="site-foot">
+  <span>DartLens 3.0.0 &middot; independent dart scanner</span>
+  <span><a href="index.html">Home</a></span>
+</footer>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1016">
+<title>DartLens - Build instructions</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="index.html">DartLens</a>
+  <nav>
+    <a href="index.html#features">Features</a>
+    <a href="index.html#benchmark">Benchmark</a>
+    <a href="index.html#download">Download</a>
+    <a href="index.html#docs">Docs</a>
+    <a href="index.html#limits">Limits</a>
+  </nav>
+  <span class="pill ok">Build instructions</span>
+</header>
+<main class="doc">
+<article class="md">
+<h1>Build instructions</h1>
+<h2>1. Toolchain</h2>
+<p>DartLens needs JDK 17, Gradle 8.11.1 and the Android SDK (platform 35, build-tools 35.0.0). In this workspace they live in the user home, not in the system:</p>
+<ul>
+<li><code>$HOME/tools/jdk</code> - Temurin 17</li>
+<li><code>$HOME/tools/gradle-8.11.1</code> - Gradle</li>
+<li><code>$HOME/tools/android-sdk</code> - Android SDK, with <code>platforms;android-35</code> and <code>build-tools;35.0.0</code></li>
+</ul>
+<p><code>scripts-download-toolchain.sh</code> downloads these three items into <code>$HOME/tools</code>. It does not install system packages. Then create <code>local.properties</code> in the project root:</p>
+<pre><code>sdk.dir=/absolute/path/to/tools/android-sdk</code></pre>
+<p>On a normal machine with Android Studio you can use the JDK and SDK that come with Android Studio instead.</p>
+<h2>2. Environment for every command</h2>
+<pre><code>export JAVA_HOME=$HOME/tools/jdk
+export PATH=$JAVA_HOME/bin:$HOME/tools/gradle-8.11.1/bin:$PATH</code></pre>
+<p>Versions are pinned in the Gradle build files: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, CameraX 1.4.1, Room 2.6.1, Ktor 2.3.13, ZXing 3.5.3, kotlinx-serialization-json 1.7.3. <code>compileSdk = 35</code>, <code>targetSdk = 34</code>, <code>minSdk = 26</code>. App version: <code>versionCode = 5</code>, <code>versionName = &quot;3.0.0&quot;</code>.</p>
+<h2>3. Memory settings for small machines</h2>
+<p>The default Gradle and Kotlin daemons together can be killed for out-of-memory on small machines. These flags work:</p>
+<pre><code>gradle --no-daemon --max-workers=1 \
+  -Dorg.gradle.jvmargs="-Xmx1900m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8" \
+  -Pkotlin.compiler.execution.strategy=in-process &lt;task&gt;</code></pre>
+<p>For the release package the dex merge step is heavier. If the daemon stops during <code>assembleRelease</code>, compile first with the line above, then assemble with a smaller heap:</p>
+<pre><code>gradle --no-daemon --max-workers=1 \
+  -Dorg.gradle.jvmargs="-Xmx1200m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" \
+  -Pkotlin.compiler.execution.strategy=in-process :app:assembleRelease</code></pre>
+<p>Build times in this workspace (shared 4-CPU VM): <code>:core:test</code> about 2.5 to 3.5 minutes, <code>:benchmark:run</code> about 1.5 to 3 minutes, <code>:app:assembleRelease</code> about 2.5 to 4 minutes.</p>
+<h2>4. Tests</h2>
+<pre><code>gradle --no-daemon :core:test
+node scripts/web-test.mjs</code></pre>
+<p><code>:core</code> contains 65 tests in 9 classes, all on the JVM without an Android device:</p>
+<ul>
+<li><code>GameEngineTest</code>, <code>GameModesV3Test</code>, <code>StatsEngineTest</code>: rules for every game mode, practice drills, statistics, undo/redo, resume.</li>
+<li><code>BoardModelTest</code>, <code>HomographyAndCalibrationTest</code>, <code>DistortionAndSelfTest</code>, <code>BoardFramingTest</code>: board geometry, calibration quality, camera shift, Brown distortion, scanner self-test, framing guide.</li>
+<li><code>ScannerSyntheticTest</code>, <code>MultiDartClusterTest</code>: full scanner pipeline on frames from <code>SyntheticBoard</code>, including overlapping darts, removal, shadows, lighting, camera move, occlusion and automatic calibration.</li>
+</ul>
+<p><code>node scripts/web-test.mjs</code> runs 15 tests of the web scoring and formatting helpers (<code>web-core.js</code>) with the built-in Node test runner. It needs Node 18 or newer and no packages.</p>
+<h2>5. Benchmark</h2>
+<pre><code>gradle --no-daemon :benchmark:run</code></pre>
+<p>The tool runs the real scanner, auto-calibration, shift detector and fusion code on synthetic frames and writes:</p>
+<ul>
+<li><code>benchmarks/latest.json</code></li>
+<li><code>app/src/main/assets/web/data/benchmark.json</code> (copied into the APK for the Benchmark dashboard)</li>
+</ul>
+<p>Rebuild the APK after a benchmark run so the web dashboard shows the new numbers. Latency numbers are load sensitive on a shared machine; see <code>docs/BENCHMARK.md</code>.</p>
+<h2>6. Signing and release APK</h2>
+<p><code>app/build.gradle.kts</code> signs release builds with <code>app/dartlens-release.jks</code> when that file exists:</p>
+<ul>
+<li>alias: <code>dartlens</code></li>
+<li>store and key password: environment variables <code>DARTLENS_KEYSTORE_PASSWORD</code> and <code>DARTLENS_KEY_PASSWORD</code>, default <code>dartlens-local-release</code></li>
+</ul>
+<p>The keystore in this repository was generated for local installs only. <strong>Before you publish widely, make your own keystore with your own passwords.</strong> Never reuse the default password for a public release. Keep the keystore and passwords out of version control.</p>
+<p>Build and verify:</p>
+<pre><code>gradle --no-daemon :app:assembleRelease
+cp app/build/outputs/apk/release/app-release.apk dist/DartLens-3.0.0.apk
+export PATH=$JAVA_HOME/bin:$ANDROID_SDK/build-tools/35.0.0:$PATH
+apksigner verify --verbose --print-certs dist/DartLens-3.0.0.apk
+aapt2 dump badging dist/DartLens-3.0.0.apk | head -3
+sha256sum dist/DartLens-3.0.0.apk</code></pre>
+<p>The APK uses APK Signature Scheme v2. <code>minSdk 26</code> does not need v1.</p>
+<h2>7. Debug build and install</h2>
+<pre><code>gradle --no-daemon :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk</code></pre>
+<p>Or install the release file directly:</p>
+<pre><code>adb install -r dist/DartLens-3.0.0.apk</code></pre>
+<h2>8. Web UI and site</h2>
+<p>The Android web app is plain files in <code>app/src/main/assets/web/</code> (<code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, <code>web-core.js</code>, <code>data/benchmark.json</code>). There is no npm build step and no CDN. Edit, run <code>node scripts/web-test.mjs</code>, rebuild the APK.</p>
+<p>The public static site in <code>site/</code> is generated from <code>docs/</code>, <code>benchmarks/latest.json</code> and the APK metadata:</p>
+<pre><code>python3 scripts/build-pages.py</code></pre>
+<h2>9. What cannot be checked here</h2>
+<p>The build machine has no Android device, no emulator and no camera, and no browser to view the web UI. Compilation, unit tests, the benchmark, web logic tests, APK signing and APK contents were checked. CameraX capture, Android runtime permissions, the foreground service, Room on a device, the Ktor server and WebSocket sync on a phone, Compose layout and touch behaviour, and browser rendering were not run here.</p>
+</article>
+<p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
+</main>
+<footer class="site-foot">
+  <span>DartLens 3.0.0 &middot; independent dart scanner</span>
+  <span><a href="index.html">Home</a></span>
+</footer>
+</body>
+</html>

@@ -23,11 +23,11 @@ export JAVA_HOME=$HOME/tools/jdk
 export PATH=$JAVA_HOME/bin:$HOME/tools/gradle-8.11.1/bin:$PATH
 ```
 
-Versions are pinned directly in the Gradle build files: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, CameraX 1.4.1, Room 2.6.1, Ktor 2.3.13, ZXing 3.5.3, kotlinx-serialization-json 1.7.3. `compileSdk = 35`, `targetSdk = 34`, `minSdk = 26`.
+Versions are pinned in the Gradle build files: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, CameraX 1.4.1, Room 2.6.1, Ktor 2.3.13, ZXing 3.5.3, kotlinx-serialization-json 1.7.3. `compileSdk = 35`, `targetSdk = 34`, `minSdk = 26`. App version: `versionCode = 5`, `versionName = "3.0.0"`.
 
 ## 3. Memory settings for small machines
 
-The workspace has 2 CPUs and about 4 GB RAM. The default Gradle and Kotlin daemons together can be killed for out-of-memory. These flags worked:
+The default Gradle and Kotlin daemons together can be killed for out-of-memory on small machines. These flags work:
 
 ```
 gradle --no-daemon --max-workers=1 \
@@ -35,32 +35,30 @@ gradle --no-daemon --max-workers=1 \
   -Pkotlin.compiler.execution.strategy=in-process <task>
 ```
 
-For the release package the dex merge step is also heavy. If the daemon stops during `assembleRelease`, compile first with the line above, then assemble with a smaller heap:
+For the release package the dex merge step is heavier. If the daemon stops during `assembleRelease`, compile first with the line above, then assemble with a smaller heap:
 
 ```
-gradle --no-daemon --max-workers=1 \
-  -Dorg.gradle.jvmargs="-Xmx1900m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8" \
-  -Pkotlin.compiler.execution.strategy=in-process :app:compileReleaseKotlin
-
 gradle --no-daemon --max-workers=1 \
   -Dorg.gradle.jvmargs="-Xmx1200m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" \
   -Pkotlin.compiler.execution.strategy=in-process :app:assembleRelease
 ```
 
+Build times in this workspace (shared 4-CPU VM): `:core:test` about 2.5 to 3.5 minutes, `:benchmark:run` about 1.5 to 3 minutes, `:app:assembleRelease` about 2.5 to 4 minutes.
+
 ## 4. Tests
 
 ```
 gradle --no-daemon :core:test
+node scripts/web-test.mjs
 ```
 
-36 tests in `:core`:
+`:core` contains 65 tests in 9 classes, all on the JVM without an Android device:
 
-- `GameEngineTest` (16): all game modes, double out, bust, cricket marks, count up, around the clock, undo by replay.
-- `BoardModelTest` (5): board dimensions, segments, labels, score at point.
-- `HomographyAndCalibrationTest` (5): homography, quality report, camera shift detector.
-- `ScannerSyntheticTest` (10): all 63 segments, near boundaries, shadows, noise only, lighting change, camera moved and restored, hidden dart recovery, multi-view fusion, automatic calibration, multiple darts without duplicates.
+- `GameEngineTest`, `GameModesV3Test`, `StatsEngineTest`: rules for every game mode, practice drills, statistics, undo/redo, resume.
+- `BoardModelTest`, `HomographyAndCalibrationTest`, `DistortionAndSelfTest`, `BoardFramingTest`: board geometry, calibration quality, camera shift, Brown distortion, scanner self-test, framing guide.
+- `ScannerSyntheticTest`, `MultiDartClusterTest`: full scanner pipeline on frames from `SyntheticBoard`, including overlapping darts, removal, shadows, lighting, camera move, occlusion and automatic calibration.
 
-The tests use frames rendered by `core/.../synthetic/SyntheticBoard.kt`. They do not need an Android device.
+`node scripts/web-test.mjs` runs 15 tests of the web scoring and formatting helpers (`web-core.js`) with the built-in Node test runner. It needs Node 18 or newer and no packages.
 
 ## 5. Benchmark
 
@@ -71,9 +69,9 @@ gradle --no-daemon :benchmark:run
 The tool runs the real scanner, auto-calibration, shift detector and fusion code on synthetic frames and writes:
 
 - `benchmarks/latest.json`
-- `app/src/main/assets/web/data/benchmark.json` (copied into the APK for the Benchmark tab)
+- `app/src/main/assets/web/data/benchmark.json` (copied into the APK for the Benchmark dashboard)
 
-A full run takes about 80-90 seconds here. Rebuild the APK after a benchmark run so the web dashboard shows the new numbers.
+Rebuild the APK after a benchmark run so the web dashboard shows the new numbers. Latency numbers are load sensitive on a shared machine; see `docs/BENCHMARK.md`.
 
 ## 6. Signing and release APK
 
@@ -82,29 +80,17 @@ A full run takes about 80-90 seconds here. Rebuild the APK after a benchmark run
 - alias: `dartlens`
 - store and key password: environment variables `DARTLENS_KEYSTORE_PASSWORD` and `DARTLENS_KEY_PASSWORD`, default `dartlens-local-release`
 
-The keystore in this repository was generated for local installs only:
+The keystore in this repository was generated for local installs only. **Before you publish widely, make your own keystore with your own passwords.** Never reuse the default password for a public release. Keep the keystore and passwords out of version control.
 
-```
-keytool -genkeypair -keystore app/dartlens-release.jks -alias dartlens \
-  -keyalg RSA -keysize 2048 -validity 10000 \
-  -storepass dartlens-local-release -keypass dartlens-local-release \
-  -dname "CN=DartLens Local, OU=DartLens, O=DartLens, L=Local, ST=Local, C=US"
-```
-
-**Before you publish or share a release widely, make your own keystore with your own passwords.** Never reuse the default password for a public release. Keep the keystore and passwords out of version control.
-
-Build:
+Build and verify:
 
 ```
 gradle --no-daemon :app:assembleRelease
-```
-
-Output: `app/build/outputs/apk/release/app-release.apk`. A copy of the current build is in `dist/DartLens-1.0.3.apk`.
-
-Verify the signature (with `JAVA_HOME` on `PATH`):
-
-```
-$ANDROID_SDK/build-tools/35.0.0/apksigner verify --verbose --print-certs dist/DartLens-1.0.3.apk
+cp app/build/outputs/apk/release/app-release.apk dist/DartLens-3.0.0.apk
+export PATH=$JAVA_HOME/bin:$ANDROID_SDK/build-tools/35.0.0:$PATH
+apksigner verify --verbose --print-certs dist/DartLens-3.0.0.apk
+aapt2 dump badging dist/DartLens-3.0.0.apk | head -3
+sha256sum dist/DartLens-3.0.0.apk
 ```
 
 The APK uses APK Signature Scheme v2. `minSdk 26` does not need v1.
@@ -119,15 +105,19 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Or install the release file directly:
 
 ```
-adb install -r dist/DartLens-1.0.3.apk
+adb install -r dist/DartLens-3.0.0.apk
 ```
 
-Or copy the APK to the phone and open it; allow "install unknown apps" for the file manager.
+## 8. Web UI and site
 
-## 8. After changing the web UI
+The Android web app is plain files in `app/src/main/assets/web/` (`index.html`, `styles.css`, `app.js`, `web-core.js`, `data/benchmark.json`). There is no npm build step and no CDN. Edit, run `node scripts/web-test.mjs`, rebuild the APK.
 
-The web UI is plain files in `app/src/main/assets/web/` (`index.html`, `styles.css`, `app.js`, `data/benchmark.json`). There is no npm build step. Edit the files and rebuild the APK. The JavaScript has no dependencies and no CDN links.
+The public static site in `site/` is generated from `docs/`, `benchmarks/latest.json` and the APK metadata:
+
+```
+python3 scripts/build-pages.py
+```
 
 ## 9. What cannot be checked here
 
-The build machine has no Android device, no emulator and no camera. Compilation, unit tests, the benchmark, APK signing and APK contents were checked. CameraX capture, Android runtime permissions, the foreground service, Room on a device, the Ktor server on a phone and the browser UI in a real browser were not run here.
+The build machine has no Android device, no emulator and no camera, and no browser to view the web UI. Compilation, unit tests, the benchmark, web logic tests, APK signing and APK contents were checked. CameraX capture, Android runtime permissions, the foreground service, Room on a device, the Ktor server and WebSocket sync on a phone, Compose layout and touch behaviour, and browser rendering were not run here.

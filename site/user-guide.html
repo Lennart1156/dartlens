@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1016">
+<title>DartLens - User guide</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="index.html">DartLens</a>
+  <nav>
+    <a href="index.html#features">Features</a>
+    <a href="index.html#benchmark">Benchmark</a>
+    <a href="index.html#download">Download</a>
+    <a href="index.html#docs">Docs</a>
+    <a href="index.html#limits">Limits</a>
+  </nav>
+  <span class="pill ok">User guide</span>
+</header>
+<main class="doc">
+<article class="md">
+<h1>DartLens user guide</h1>
+<p>Version 3.0.0. DartLens scans darts with the phone camera, scores them and hosts a live scoreboard on your Wi-Fi.</p>
+<h2>1. Install</h2>
+<ol>
+<li>Copy <code>DartLens-3.0.0.apk</code> to an Android phone (Android 8.0 or newer) or run <code>adb install -r DartLens-3.0.0.apk</code>.</li>
+<li>Open DartLens and allow <strong>Camera</strong> and <strong>Notifications</strong>.</li>
+<li>Keep the phone plugged in and mounted so that it sees the whole board.</li>
+</ol>
+<h2>2. Phone app tour</h2>
+<p>Five tabs at the bottom: <strong>Home</strong>, <strong>Scan</strong>, <strong>Game</strong>, <strong>Stats</strong>, <strong>Settings</strong>. Diagnostics and Network open from Home or Settings and have a Back button.</p>
+<h3>Home (dashboard)</h3>
+<ul>
+<li><strong>Quick Start</strong>: start 501, 301, 701, 1001, custom X01, Cricket, Count Up, Around the Clock, Bob's 27, Practice mode or Checkout Practice.</li>
+<li><strong>Resume previous match</strong> when a match is unfinished.</li>
+<li><strong>Scanner health</strong>: a clear OK / Check / Off indicator with the reason (calibration quality, camera moved, self-test, background ready).</li>
+<li>Widgets: camera preview, calibration status, server status and connected devices, recent matches, player statistics, average score, highest checkout, recent performance.</li>
+<li><strong>Customise widgets</strong> (edit mode): hide or show each widget and move it up or down. The layout is saved.</li>
+</ul>
+<h3>Scan</h3>
+<ul>
+<li>Camera preview with an overlay for detected darts, candidate darts, manual points and the framing guide. The framing ring is red until the camera position is good, then green.</li>
+<li><strong>Auto-calibrate</strong>: finds the board outline, centre, rings, segments and orientation, shows the detected geometry on the live feed and reports a quality score. Confirm or discard. Low confidence asks for manual correction instead of applying a bad calibration.</li>
+<li><strong>Manual 5-point calibration</strong>: tap bull, D20, D6, D3 and D11 on the preview.</li>
+<li><strong>Lens distortion</strong>: sliders for Brown k1 and k2. Distortion is manual only; there is no automatic estimate.</li>
+<li><strong>Needs review</strong>: darts with low confidence are listed with score, confidence and boundary distance. Choose <strong>Accept</strong>, <strong>Correct</strong> (enter the real score) or <strong>Reject</strong>.</li>
+<li><strong>Remove a dart</strong>: darts leaving the board are tracked and removed automatically; a dart hidden behind another dart is reported when it becomes visible and marked as recovered.</li>
+<li><strong>Profiles</strong>: save several calibration profiles and switch between them. A camera movement check warns when the phone moved and needs recalibration.</li>
+</ul>
+<h3>Game</h3>
+<ul>
+<li>Start a match with 1 to 4 players, custom names, custom starting score for Custom X01, double-in, double-out, master-out, and legs / sets to win.</li>
+<li>Scoreboard for every mode, Cricket marks, checkout suggestions, active player highlight, animated score changes and optional sounds.</li>
+<li>Controls: <strong>Undo</strong>, <strong>Redo</strong>, <strong>Correct</strong> last throw, <strong>End match</strong>, and a manual keypad (single, double, triple, bull, miss) that works with the camera off.</li>
+<li>Practice mode: Around the Clock, target doubles, target triples, bullseye, random target; Checkout Practice; Bob's 27. Progress and accuracy are recorded per drill.</li>
+</ul>
+<h3>Stats</h3>
+<ul>
+<li>Filters: date range, game mode, player, match. A second player can be selected for <strong>Compare</strong>.</li>
+<li>Career cards: matches, darts, three-dart average, first-nine average, checkout percentage, highest checkout, 180s, 140+, 100+, win rate, double accuracy.</li>
+<li>Charts: scoring distribution bars and performance history line charts, built from recorded throws only.</li>
+<li><strong>History</strong>: all matches with mode, players, result and date; open a match to see its throws.</li>
+</ul>
+<h3>Diagnostics</h3>
+<p>Camera FPS, processing FPS, detection latency, resolution, CPU and memory use, thermal status, detection confidence, calibration status and dropped frames, a live performance graph, <strong>Scanner self-test</strong>, and <strong>Export / Share log</strong>.</p>
+<h3>Network</h3>
+<p>Start or stop the LAN server, show the join URL and QR code, see connected devices, set guest permission (score or view only), remove a device, and use host controls with an optional admin PIN.</p>
+<h3>Settings</h3>
+<ul>
+<li>Appearance: theme (System, Light, Dark), accent colour (six choices, red default), interface density (Compact, Comfortable), animations on/off, sounds on/off.</li>
+<li>Camera and scanner: camera (back / front), processing width (480 / 640 / 800 px), scanner sensitivity, auto-accept confidence threshold, boundary guard, camera movement check, keep screen on, framing guide.</li>
+<li>Network: port and admin PIN.</li>
+<li>Privacy: data retained on the phone only, nothing sent to any server.</li>
+<li><strong>Backup and restore</strong>: export a full backup file (calibrations, matches, throws, devices, settings where applicable) or copy the backup JSON to the clipboard; restore from a file or pasted JSON.</li>
+<li>Tools: scanner self-test and diagnostics.</li>
+</ul>
+<h2>3. Calibration</h2>
+<ol>
+<li>Mount the phone so it sees the whole board.</li>
+<li>On <strong>Scan</strong>, press <strong>Start camera</strong>. Move the phone until the framing ring is green.</li>
+<li>Press <strong>Auto-calibrate</strong>. The detected outline, rings and spokes are drawn over the camera feed. Check the quality score: above 0.55 is OK, below that use manual correction.</li>
+<li>Press <strong>Confirm</strong>. If the board is detected badly, press <strong>Discard</strong> and calibrate by tapping bull, D20, D6, D3, D11.</li>
+<li>If you use a wide-angle or macro lens and darts near the board edge look shifted, adjust k1 (and k2) in the distortion sliders until test darts land right.</li>
+<li>If the phone moves, the app pauses scoring, shows a warning and asks to recalibrate or restore the view.</li>
+</ol>
+<h2>4. Scanning and the review flow</h2>
+<ul>
+<li>A dart is confirmed only after it holds still for several frames. Shadows, flicker, noise and moving hands are rejected.</li>
+<li>Each detection has a confidence value built from four parts: detection confidence, tip confidence, calibration confidence and score confidence.</li>
+<li>If confidence is below your threshold, or the dart is near a wire, or calibration is weak or moved, the dart goes to <strong>Needs review</strong>. It is never scored silently.</li>
+<li>Overlapping darts that form one silhouette are separated into tips where possible; they are marked occluded and get a lower confidence. If two tips are very close the cluster may be reported as one dart: correct it by hand.</li>
+<li>A dart that was hidden behind another dart is reported as recovered when the front dart is removed and is never auto-accepted.</li>
+</ul>
+<h2>5. Games and rules</h2>
+<div class="table-wrap"><table><thead><tr><th>Mode</th><th>Rules</th></tr></thead><tbody><tr><td>501 / 301 / 701 / 1001 / Custom</td><td>Count down from the start score. Default double out; double-in and master-out optional. Going below 2 (or below 0 with master-out) or reaching 0 without the right finishing ring is a bust and the visit score is restored.</td></tr><tr><td>Cricket</td><td>Close 20, 19, 18, 17, 16, 15 and bull. Marks: single one, double two, triple three. After closing, further hits score points until all opponents close it.</td></tr><tr><td>Count Up</td><td>Fixed number of rounds; highest total wins.</td></tr><tr><td>Around the Clock</td><td>Hit 1 to 20 in order, bull last (optional).</td></tr><tr><td>Bob's 27</td><td>Start on 27. Each visit goes for D1, D2 ... D20; hits add their value, a miss loses 27.</td></tr><tr><td>Practice</td><td>Around the Clock, target doubles, target triples, bullseye, random target. Hits and accuracy per drill are saved.</td></tr><tr><td>Checkout Practice</td><td>Random or chosen 3-dart finishes; checks against the checkout table with double-out rules.</td></tr></tbody></table></div>
+<p>Legs and sets: set how many legs win a set and how many sets win the match. Turn order, bust detection, undo, redo, correction and resume are handled for all modes.</p>
+<h2>6. Statistics</h2>
+<p>Only recorded matches and throws are counted. Filters (date, mode, player, match) apply to every card and chart. First-nine average uses the first three visits of each leg. Checkout percentage counts successful checkout visits against visits that started on a finishable score. Double accuracy counts double hits against double attempts. Player comparison shows two players side by side for the chosen filter.</p>
+<h2>7. LAN website</h2>
+<ol>
+<li>On the phone, start the server (Home, Network, or Settings).</li>
+<li>On another phone, tablet or PC in the same Wi-Fi, scan the QR code on the phone or open the shown URL (for example <code>http://192.168.1.20:8080</code>). No app is needed.</li>
+<li>Enter a player name to join. Guests can be allowed to score or only to view; the host can change this per device, or remove a device.</li>
+<li>The scoreboard updates in real time over WebSocket. If the connection drops, the page reconnects automatically and shows a connection quality indicator.</li>
+<li>The web app offers Live (camera snapshot with overlay, game and keypad), Scoreboard, History, Stats, Calibration, Devices, Diagnostics, Benchmark and Settings.</li>
+</ol>
+<p>Host controls need the admin PIN if one is set. Clear error messages tell you when the server is off, the PIN is wrong, the device was removed or the connection is lost.</p>
+<h2>8. Troubleshooting</h2>
+<ul>
+<li><strong>No camera picture</strong>: close other camera apps, check the Camera permission, restart the Scan tab.</li>
+<li><strong>Framing ring stays red</strong>: the board is cut off or too small. Move the phone back or tilt it.</li>
+<li><strong>Calibration quality low</strong>: avoid reflections, make sure the whole board is visible, use manual 5-point calibration.</li>
+<li><strong>Darts land in the wrong bed</strong>: recalibrate, check the distortion sliders with darts on known numbers, or correct the throw by hand (Correction is remembered in history).</li>
+<li><strong>Scores missing</strong>: look in <strong>Needs review</strong>; the dart may be waiting because of low confidence.</li>
+<li><strong>Other device cannot connect</strong>: both devices must be in the same Wi-Fi; a guest network may block device-to-device traffic.</li>
+<li><strong>App gets warm</strong>: lower processing width to 480 px or 640 px; the app uses adaptive processing and never lowers accuracy settings silently.</li>
+</ul>
+<h2>9. Privacy</h2>
+<p>Everything stays on the phone: camera frames are processed in memory and never uploaded; the database is a local Room database; the web server only runs on your local network while you start it. No cloud, no ads, no analytics, no CDN. Backup files are written only where you choose to save them.</p>
+</article>
+<p class="back"><a href="index.html">&larr; Back to DartLens</a></p>
+</main>
+<footer class="site-foot">
+  <span>DartLens 3.0.0 &middot; independent dart scanner</span>
+  <span><a href="index.html">Home</a></span>
+</footer>
+</body>
+</html>
