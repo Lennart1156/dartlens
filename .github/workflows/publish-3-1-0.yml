@@ -1,0 +1,38 @@
+name: publish-3-1-0
+
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-3-1-0.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch and extract release tree
+        run: |
+          set -euo pipefail
+          page="$(curl -fsSL "https://tmpfiles.org/wBeEfS8J8H5A/dartlens-3.1.0-src.tar.gz")"
+          dl="$(printf '%s' "$page" | grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+dartlens-3\.1\.0-src\.tar\.gz' | head -n 1)"
+          test -n "$dl"
+          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/dl.tar.gz "$dl"
+          echo "8de8002572af283a2601d6fcb717763df84060eac40006589e711841facf5d33  /tmp/dl.tar.gz" | sha256sum -c -
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          tar -xzf /tmp/dl.tar.gz -C /tmp/extract
+          find /tmp/extract -mindepth 1 -maxdepth 1 -exec cp -a {} . \;
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/publish-3-1-0.yml
+          git add -A
+          git commit -m "DartLens 3.1.0: voice caller, smart checkout, DartBot, Shanghai, doubles stats, docs and site"
+          git push origin HEAD:main
