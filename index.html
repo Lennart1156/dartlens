@@ -18,7 +18,7 @@
     <a href="#docs">Docs</a>
     <a href="#limits">Limits</a>
   </nav>
-  <span class="pill ok">Android &middot; v1.0.1</span>
+  <span class="pill ok">Android &middot; v1.0.2</span>
 </header>
 
 <main>
@@ -40,7 +40,7 @@
   </section>
 
   <section class="notice warn">
-    <strong>Read this first.</strong> The scanner was built and measured on frames from a software renderer only. No phone, emulator or real camera was available in the build environment. The APK compiles and is signed, but the camera, foreground service, Compose UI and LAN server have not been run on a device yet. All accuracy numbers below are synthetic. They do not describe real cameras or real dartboards.
+    <strong>Read this first.</strong> The scanner was built and measured on frames from a software renderer only. No phone, emulator or real camera was available in the build environment. Version 1.0.0 was installed and run on a phone by the user; versions 1.0.1 and 1.0.2 (calibration wizard and camera position ring) have not been run on a device yet. All accuracy numbers below are synthetic. They do not describe real cameras or real dartboards.
   </section>
 
   <section id="features">
@@ -55,8 +55,8 @@
         <p>Every detection carries image coordinates, board millimetres, segment, score, confidence, calibration state and time. Low-confidence darts are not scored silently. They wait in <em>Needs review</em> for Accept, Correct or Reject, and the decision is logged.</p>
       </div>
       <div class="card">
-        <h3>Calibration</h3>
-        <p>Automatic calibration finds the rings, the inner bull and the 20 colour boundaries on the double ring. Manual calibration uses five points. Profiles are stored with a quality score, and a camera fingerprint pauses scoring when the camera moves.</p>
+        <h3>Calibration wizard</h3>
+        <p>A red/green ring around the camera preview shows whether the camera position is right and tells you how to move it. Mount the phone, point the camera until the ring is green, run Auto-calibrate and confirm the detected board outline. Automatic calibration finds the rings, the inner bull and the 20 colour boundaries on the double ring; low-confidence results are never applied and ask for manual correction. No model training. Profiles are stored with a quality score, and a camera fingerprint pauses scoring when the camera moves.</p>
       </div>
       <div class="card">
         <h3>Game engine</h3>
@@ -130,21 +130,22 @@
     <h2>Download</h2>
     <div class="two-col">
       <div class="panel">
-        <h3>DartLens 1.0.1 APK</h3>
+        <h3>DartLens 1.0.2 APK</h3>
         <p class="small">Signed release build. Install on an Android phone with Android 8.0 or newer.</p>
         <div class="row">
-          <a class="btn primary" href="https://github.com/Lennart1156/dartlens/releases/download/v1.0.0/DartLens-1.0.1.apk">Download DartLens-1.0.1.apk</a>
+          <a class="btn primary" href="https://github.com/Lennart1156/dartlens/releases/download/v1.0.0/DartLens-1.0.2.apk">Download DartLens-1.0.2.apk</a>
           <span class="pill">15.0 MB</span>
           <span class="pill">minSdk 26 &middot; targetSdk 34</span>
         </div>
-        <p class="small mono sha">SHA-256: e870ccea832495890a71120db5d99d66cada4cb7b3a687c4835bbdeac2d3a339</p>
+        <p class="small mono sha">SHA-256: 84ed9639bc9ab76d0b241d0be2ebb737117d4f1e597c0ebd92b6bb3a987f797c</p>
         <p class="small muted">The APK belongs to the release page: <a href="https://github.com/Lennart1156/dartlens/releases">releases</a>. If the download button returns 404, the APK file is not attached to the release yet.</p>
         <h3>Install</h3>
         <ol class="steps">
-          <li>Copy the APK to the phone, or run <code>adb install -r DartLens-1.0.1.apk</code>.</li>
+          <li>Copy the APK to the phone, or run <code>adb install -r DartLens-1.0.2.apk</code>.</li>
           <li>Open DartLens and allow Camera and Notifications.</li>
+          <li>Press <b>Start camera</b> and point the camera at the whole board. The ring around the preview is red until the position is right, then green; the message tells you how to move the camera.</li>
+          <li>Press <b>Auto-calibrate</b>, check the detected outline and press <b>Confirm board</b>. If confidence is low, use <b>Manual correction</b> and tap bull, D20, D6, D3, D11.</li>
           <li>Press <b>Start LAN server</b> and open the shown URL on another device in the same Wi-Fi.</li>
-          <li>Calibrate: press <b>Auto-calibrate</b> with the whole board in view, or tap bull, D20, D6, D3, D11 in manual mode.</li>
           <li>Start a game. Low-confidence darts wait under <b>Needs review</b>.</li>
         </ol>
       </div>
@@ -192,7 +193,7 @@
 </main>
 
 <footer class="site-foot">
-  <span>DartLens 1.0.1 &middot; independent dart scanner &middot; no Autodarts or Winmau code or assets</span>
+  <span>DartLens 1.0.2 &middot; independent dart scanner &middot; no Autodarts or Winmau code or assets</span>
   <span><a href="index.html">Top</a></span>
 </footer>
 </body>

@@ -5,7 +5,7 @@
 ```
 :core        pure Kotlin JVM library, no Android APIs
   geometry/  Vec2, Segment, BoardDimensions, Homography
-  calibration/ CalibrationPoints, CameraCalibration, CalibrationQuality, BoardAutoDetector
+  calibration/ CalibrationPoints, CameraCalibration, CalibrationQuality, BoardAutoDetector, BoardFraming
   scanner/   ScannerModels, DartDetector, ScannerSession, CameraShiftDetector
   game/      GameEngine, GameMode, GameConfig, DartThrow, ThrowSource, CheckoutCalculator
   image/     GrayImage, RgbImage, ScanFrame, ImageOps
@@ -38,6 +38,15 @@ Automatic calibration (`BoardAutoDetector.detect`, works at 480 px width):
 
 Quality and measured errors are in [BENCHMARK.md](BENCHMARK.md).
 
+### Camera position guide and confirmation
+
+`BoardFraming` drives the red/green ring around the camera preview and works without any model or training:
+
+- Before calibration, `scan(frame)` builds a quick red/green colour mask at 480 px, joins the double-ring cells into one component and checks the ring bounding box: inside the frame with a margin, centred, large enough, and not viewed at a steep angle. It returns a `Guide(ok, code, message)` with a short instruction (move left/right/up/down, closer, back, turn the camera) or green "Board in view. Ready to calibrate." It runs every fifth frame while no calibration is active.
+- After calibration, `forCalibration(cal, width, height, cameraMoved, correlation)` projects the double ring plus a small margin through the calibration homography and requires it inside the frame, the calibration quality at least 0.55, and the camera not moved. Otherwise the ring is red with the reason ("Camera moved", "Move the camera ...", "Calibration confidence is low").
+
+`ScanCoordinator.autoCalibrate()` does not apply its result. It creates a `CalibrationCandidate` (quality, notes, acceptable flag, detected outline polygon and 20 marker for the preview) and waits for `confirmAutoCalibration()`. A candidate below 0.55 quality has `acceptable = false` and cannot be confirmed: the user must adjust the camera or use manual correction. `confirmAutoCalibration()` also compares the live frame with the candidate fingerprint and refuses if the camera view changed. `manualCalibrate()` refuses marker sets that are crossed, have the centre outside the outer quad, or score below 0.25. The LAN API exposes the same flow.
+
 ## 4. Scanner pipeline
 
 `ScannerSession.process(ScanFrame)` runs `DartDetector` on the frame and returns `ScanFrameResult` with events, active darts, pending candidates, warnings and camera state.
@@ -67,7 +76,7 @@ Stateless replay: `GameEngine.newGame(config)` and `GameEngine.applyThrow(state,
 
 - `DartLensApp`: application object; holds the Room database, `AppSettings` (SharedPreferences), `ScanCoordinator`, `WebServer`, and state flows (`serverRunning`, `serverPort`, `scannerEnabled`, `errorMessage`).
 - `data/Db.kt`: Room database `dartlens.db` with entities `CalibrationEntity`, `GameEntity`, `ThrowEntity`, `DeviceEntity`, `EvaluationEntity` and DAOs. `CalibrationMapper` converts between entity and `CameraCalibration`.
-- `scan/ScanCoordinator.kt`: the bridge. Owns `ScannerSession`, turns camera frames into state (`ScanUiState` with `DartView` lists), runs calibration (auto and manual), records game throws and evaluation entries, handles pending accept/reject/correct, replays games into `GameView`, encodes snapshot JPEGs (480 px wide) for the LAN UI.
+- `scan/ScanCoordinator.kt`: the bridge. Owns `ScannerSession`, turns camera frames into state (`ScanUiState` with `DartView` lists, camera guide fields and a `CalibrationCandidate`), runs calibration (auto detect -> confirm/discard, manual), records game throws and evaluation entries, handles pending accept/reject/correct, replays games into `GameView`, encodes snapshot JPEGs (480 px wide) for the LAN UI.
 - `service/ScannerService.kt`: foreground service of type camera. Binds CameraX `ImageAnalysis` (YUV 420, 960x540 target, keep only latest) to its own lifecycle, converts Y planes to `GrayImage` and YUV to `RgbImage`, applies the image rotation, calls `coordinator.processFrame`. Handles camera close/reconnect by rebinding after 1.5 s. Notification channel keeps the scan alive in the background.
 - `server/WebServer.kt`: embedded Ktor CIO server on `0.0.0.0` (default port 8080). Serves the web assets from `assets/web`, a REST API, a QR PNG endpoint (ZXing) and WebSocket `/ws`. Tracks connected browser sessions and stores device records. Lists LAN IPv4 addresses (`LanAddress.candidates()`).
 - `ui/MainActivity.kt`: Jetpack Compose UI (Material 3, dark theme) with the four tabs, live snapshot + overlay canvas, manual calibration by tapping the preview, segment picker dialogs, QR generation with ZXing.
@@ -88,7 +97,9 @@ Stateless replay: `GameEngine.newGame(config)` and `GameEngine.applyThrow(state,
 | POST | `/api/pending/{id}/accept` | `{label?}` accept a low-confidence dart |
 | POST | `/api/pending/{id}/reject` | Reject a candidate |
 | POST | `/api/scan/reset` | Reset background (admin) |
-| POST | `/api/calibrate/auto` | Auto-calibrate from the last frame (admin) |
+| POST | `/api/calibrate/auto` | Detect the board on the last frame -> confirmation candidate (admin); not applied yet |
+| POST | `/api/calibrate/confirm` | Confirm the detected board and make it the active calibration (admin) |
+| POST | `/api/calibrate/discard` | Discard the detected board (admin) |
 | POST | `/api/calibrate/manual` | `{points: [[x,y] x5], width, height, name}` normalised points (admin) |
 | GET | `/api/calibrations` | Profiles |
 | POST | `/api/calibrations/{id}/activate` | Activate a profile |
@@ -96,13 +107,13 @@ Stateless replay: `GameEngine.newGame(config)` and `GameEngine.applyThrow(state,
 | GET | `/api/devices`, `/api/eval`, `/api/settings` | Devices, evaluation log, settings |
 | POST | `/api/settings` | `{hostName?, guestPermission?, adminPin?}` (admin) |
 | GET | `/api/benchmark` | `data/benchmark.json` |
-| WS | `/ws` | Pushes `{type:"state", ...}` when the state changes; accepts `{cmd:"hello", name, token}` and commands `accept`, `reject`, `throw`, `newGame`, `undo`, `correct`, `endGame`, `autoCalibrate`, `reset` |
+| WS | `/ws` | Pushes `{type:"state", ...}` when the state changes; accepts `{cmd:"hello", name, token}` and commands `accept`, `reject`, `throw`, `newGame`, `undo`, `correct`, `endGame`, `autoCalibrate`, `confirmCalibration`, `discardCalibration`, `reset` |
 
 Permissions: with no admin PIN everyone is host. With a PIN, scoring commands need guest permission `control` (or admin); settings, calibration, scan reset and profile delete need the admin token (`X-DartLens-Token` header, `token` query parameter or `token` field in WebSocket messages).
 
 ### Web UI
 
-`app/src/main/assets/web/` contains `index.html`, `styles.css` and `app.js`. It is a single-page app with no frameworks, no build step and no external requests. It keeps one WebSocket, falls back to `/api/status` for the first paint, polls `/api/snapshot.jpg` for the live preview and calibration canvas, and redraws dart markers in a Canvas (overlay coordinates are normalised to the preview). The Benchmark tab reads `data/benchmark.json` and renders cards, bars and tables without changing the numbers.
+`app/src/main/assets/web/` contains `index.html`, `styles.css` and `app.js`. It is a single-page app with no frameworks, no build step and no external requests. It keeps one WebSocket, falls back to `/api/status` for the first paint, polls `/api/snapshot.jpg` for the live preview and calibration canvas, and redraws dart markers and the detected-board outline in a Canvas (overlay coordinates are normalised to the preview). The preview border and badge show the camera position guide (red = wrong, green = right), and state includes `guideOk`, `guideCode`, `guideMessage` and `calCandidate`. The Benchmark tab reads `data/benchmark.json` and renders cards, bars and tables without changing the numbers.
 
 ### Multi-camera readiness
 

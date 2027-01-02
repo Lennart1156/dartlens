@@ -2,7 +2,7 @@
 
 ## 1. Install
 
-1. Copy `dist/DartLens-1.0.1.apk` to the phone or run `adb install -r dist/DartLens-1.0.1.apk`.
+1. Copy `dist/DartLens-1.0.2.apk` to the phone or run `adb install -r dist/DartLens-1.0.2.apk`.
 2. Open **DartLens**. The phone must run Android 8.0 (API 26) or newer.
 3. Allow **Camera** and **Notifications** when asked. Without Camera the scanner cannot work, but manual scoring and the LAN website still work.
 
@@ -10,15 +10,15 @@
 
 The app has four tabs:
 
-- **Scan**: LAN server button, camera button, LAN URL and QR code, calibration status, live preview with dart overlay, darts on the board, "Needs review" list, event log, game summary.
+- **Scan**: LAN server button, camera button, LAN URL and QR code, live preview with the red/green camera position ring and dart overlay, calibration wizard status, calibration buttons, darts on the board, "Needs review" list, event log, game summary.
 - **Game**: new game form, scoreboard, manual keypad (S/D/T for 1-20, 25, BULL, MISS), throw list, undo, correct last throw, end game.
 - **History**: stored games with mode, players, date and state; tap a game to see its scoreboard and throws.
 - **Settings**: host name, LAN port, guest permission, admin PIN, scanner info, reset background, evaluation counters.
 
 ### Start the scanner
 
-1. Put the phone in front of the board so the whole board is in the picture. A tripod or a shelf works better than a hand.
-2. Press **Start camera**. A foreground notification "DartLens scanner" keeps the camera and scanner alive when you switch to another app.
+1. Mount the phone in front of the board so the whole board is in the picture. A tripod or a shelf works better than a hand.
+2. Press **Start camera**. A foreground notification "DartLens scanner" keeps the camera and scanner alive when you switch to another app. The ring around the preview is red and tells you how to move the camera (left, right, up, down, closer, back, or turn to face the board). When the camera position is right, the ring and the dot turn green.
 3. Press **Start LAN server** to host the website on port 8080. The app shows `http://<phone-ip>:8080` and a QR code for other devices.
 
 If the camera closes or disconnects, the service keeps running and tries to bind the camera again after about 1.5 seconds. If the phone has no back camera, it uses the front camera. USB cameras can appear as a camera on some Android devices; this build uses the standard CameraX back/front selector and does not add a USB permission flow.
@@ -27,27 +27,35 @@ If the camera closes or disconnects, the service keeps running and tries to bind
 
 The scanner needs a calibration to turn image points into board millimetres.
 
-### Automatic calibration
+### Automatic calibration wizard (no model training)
 
-1. Keep the board empty and make sure the whole board is visible, with reasonable light.
-2. On the Scan tab press **Auto-calibrate**, or on the web UI open Calibration and press **Auto-calibrate from live frame**.
-3. The detector finds the double ring, locks the centre to the inner bull, finds the 20 colour boundaries on the double ring and fits a homography. It reports a quality score, a geometry report and notes.
+You do not train any model. Setup has five steps, and the Scan tab shows them as a checklist:
+
+1. **Mount the phone and start the camera.** The board can be empty or not; keep it empty for the best view.
+2. **Point the camera at the board.** Watch the ring around the preview and the message on it. The ring is **red** in the wrong position and **green** in the right position. If it is red, the app tells you what to do: move the camera left, right, up or down to centre the board, move closer if the board is too small, move back if the board is cut off, or turn the camera to face the board.
+3. **Run automatic calibration.** Press **Auto-calibrate**. The detector finds the double ring, locks the centre to the inner bull, finds the 20 colour boundaries on the double ring and fits a homography that models perspective. It reports a quality score, a geometry report and notes.
+4. **Confirm the detected board.** The preview shows the detected board: a white outer board edge, a green outline on the double ring, the centre and a line to the 20 at the top. Check that the outline sits on the real board. Press **Confirm board** to use it, or **Scan again** to repeat.
+5. **Start playing.** Open the Game tab, start a game and throw. The ring stays green while the camera position is right.
+
+**If confidence is too low:** the candidate card turns amber and says **Confidence too low**. The app does not guess and does not apply the calibration. It asks you to adjust the camera and try again, or to press **Manual correction**. A low-quality automatic result (under 55 %) cannot be confirmed.
 
 Auto-calibration is best on a clear, full view of the board. It can place the centre about 2 mm from the true ring in synthetic tests; a dart right on a boundary (for example D20/S20) can then fall into the neighbour bed. The app flags darts near boundaries for review, but check the first throws after auto-calibration.
 
-### Manual calibration
+### Manual correction
 
-1. On the phone press **Manual calibrate** and tap the preview. On the web UI open Calibration and click the live snapshot.
+Use this when auto-calibration is not confident, or to correct an auto result.
+
+1. On the phone press **Manual correction** and tap the preview. On the web UI open Calibration and click the live snapshot in the **Manual correction** panel.
 2. Tap five points in this order: **bull (centre)**, **double 20 (top)**, **double 6 (right)**, **double 3 (bottom)**, **double 11 (left)**. Tap the middle of the double/triple wire at the outer edge of each number, or the bull's eye for point 1.
 3. On the web UI press **Save profile**. On the phone the calibration is saved when the fifth point is placed.
-4. Each profile gets a quality score from 0 to 100 %. Below about 55 % the app shows a warning. Delete bad profiles or redo them.
+4. Each profile gets a quality score from 0 to 100 %. The app does not save points that are in the wrong order or too imprecise (under 25 %); place them again. Below about 55 % the app shows a warning. Delete bad profiles or redo them.
 
-The camera needs to be on for both calibration modes because the calibration belongs to the camera view.
+The camera needs to be on for both calibration modes because the calibration belongs to the camera view. On the LAN website the same wizard works: the preview has the same red/green ring, and the detected board is confirmed with **Confirm board**.
 
 ### Profiles and camera movement
 
 - Every calibration is stored as a profile with name, quality, size and notes. Open Calibration on the web UI to activate or delete a profile.
-- The app stores a small fingerprint of the calibrated view. While scanning it compares the view with the fingerprint. If the camera moved, the scanner shows **Camera moved**, pauses detections and does not score anything. A notification in the event log says "Camera moved" and later "Camera back". Put the camera back and scanning continues. If the board itself was moved, recalibrate.
+- The app stores a small fingerprint of the calibrated view. While scanning it compares the view with the fingerprint. If the camera moved, the ring around the preview turns **red**, the scanner shows **Camera moved**, pauses detections and does not score anything. The event log says "Camera moved" and later "Camera back". Put the camera back until the ring is green again; scanning continues. If the board itself was moved, recalibrate. The ring also turns red when part of the board leaves the camera view or when the active calibration is weak.
 
 ## 4. Scanning and the review flow
 
@@ -93,7 +101,7 @@ Tabs:
 - **Live**: snapshot with overlay, active darts, Needs review with Accept / Correct / Reject, scanner status, mini scoreboard, event log.
 - **Game**: new game, scoreboard, checkout, manual keypad, throw list, undo, correct, end.
 - **History**: stored games, details, statistics, recent scanner decisions.
-- **Calibration**: profiles (activate / delete), auto-calibration, manual five-point calibration on the snapshot (click the image).
+- **Calibration**: profiles (activate / delete), auto-calibration wizard with live red/green camera position ring and Confirm board, manual correction with five points on the snapshot (click the image).
 - **Network**: host address, LAN URLs, QR code, connected devices, permission summary.
 - **Benchmark**: dashboard with the measured numbers from `benchmarks/latest.json` and the synthetic-data warning.
 - **Settings**: host name, guest permission, admin PIN, API overview.
@@ -111,7 +119,9 @@ The web page reconnects by itself if the connection drops. A toast at the bottom
 ## 8. Troubleshooting
 
 - **"No calibration. Calibrate the board before scanning."** Run auto or manual calibration. Manual scoring is still available.
-- **"Board not found in the image"** during auto-calibration: the board is cut off, dark, too small in the picture or seen at a very shallow angle. Move the camera, add light, or calibrate manually.
+- **"Board not found"** during auto-calibration: the board is cut off, dark, too small in the picture or seen at a very shallow angle. Move the camera, add light, or use Manual correction.
+- **"Confidence too low"** after Auto-calibrate: the detector found the board but the result is below 55 % quality. The calibration is not applied. Follow the ring message to improve the view (move closer, centre the board, add light, avoid a steep angle) and press Scan again, or use Manual correction.
+- **The ring around the preview stays red**: read the message on the preview. "Point the camera at the dartboard" means no board is in view. "Move the camera closer" / "back" / "left" / "right" / "up" / "down" tells you how to fix the framing. "Turn the camera to face the board" means the angle is too steep. "Camera moved" means the phone or board moved; put the camera back. "Calibration confidence is low" means you should calibrate again or correct manually.
 - **"Camera moved"** stays on: the camera or the board moved. Put the camera back to the position used at calibration. If the board moved, recalibrate. Reset background after a large change.
 - **Darts are not detected**: check that the board is calibrated, that the background is learned (empty board for a second), that the camera is not marked as moved, and that darts differ clearly from the board in the image. Use Reset background after changing the scene.
 - **Wrong score on a boundary throw**: open Needs review or use Correct last throw. The boundary distance is shown in millimetres with every dart.
